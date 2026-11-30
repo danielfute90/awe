@@ -103,9 +103,20 @@ test("réglages : valeurs vérifiées", async () => {
   const { cookie, csrf } = await seConnecter(adminId);
   const h = { cookie, "x-csrf-token": csrf };
   const ok = await app.inject({ method: "PATCH", url: "/api/settings", headers: h, payload: { prenom: "Daniel", fuseau: "Africa/Abidjan", voixActivee: false } });
-  assert.deepEqual(ok.json(), { prenom: "Daniel", voixActivee: false, fuseau: "Africa/Abidjan" });
+  assert.deepEqual(ok.json(), { prenom: "Daniel", voixActivee: false, fuseau: "Africa/Abidjan", profil: null });
   const mauvais = await app.inject({ method: "PATCH", url: "/api/settings", headers: h, payload: { fuseau: "Lune/Base" } });
   assert.equal(mauvais.statusCode, 400);
+});
+
+test("réglages : le profil est enregistré, vidé si on l'efface, et limité à 2000 caractères", async () => {
+  const { cookie, csrf } = await seConnecter(adminId);
+  const h = { cookie, "x-csrf-token": csrf };
+  const enregistre = await app.inject({ method: "PATCH", url: "/api/settings", headers: h, payload: { profil: "  Master 2 statistique, data science  " } });
+  assert.equal(enregistre.json().profil, "Master 2 statistique, data science");
+  const vide = await app.inject({ method: "PATCH", url: "/api/settings", headers: h, payload: { profil: "   " } });
+  assert.equal(vide.json().profil, null);
+  const tropLong = await app.inject({ method: "PATCH", url: "/api/settings", headers: h, payload: { profil: "x".repeat(2001) } });
+  assert.equal(tropLong.statusCode, 400);
 });
 
 test("envoyer un message depuis le web passe par le même cerveau", async () => {

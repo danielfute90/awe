@@ -45,6 +45,7 @@ export async function routesWeb(app: FastifyInstance) {
       role: u.role,
       voixActivee: u.voixActivee,
       fuseau: u.fuseau,
+      profil: u.profil,
       csrf: req.csrf,
       telegram: Boolean(u.telegramId),
       gmail: { configure: gmailConfigure(), email: gmail?.email ?? null, connecteLe: gmail?.connectedAt ?? null },
@@ -162,13 +163,15 @@ export async function routesWeb(app: FastifyInstance) {
         prenom: z.string().trim().min(1).max(50).optional(),
         voixActivee: z.boolean().optional(),
         fuseau: z.string().refine(fuseauValide, "fuseau horaire inconnu").optional(),
+        // Texte libre ; vide = pas de profil (null dans la base).
+        profil: z.string().trim().max(2000).transform((t) => t || null).optional(),
       }),
       req.body,
       reply,
     );
     if (!corps) return;
     const u = await modifierReglages(req.utilisateur.id, corps);
-    return { prenom: u.prenom, voixActivee: u.voixActivee, fuseau: u.fuseau };
+    return { prenom: u.prenom, voixActivee: u.voixActivee, fuseau: u.fuseau, profil: u.profil };
   });
 
   app.delete("/api/me/data", async (req) => {

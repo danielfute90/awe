@@ -1,4 +1,4 @@
-// Réglages : prénom, réponse vocale, fuseau horaire, effacer mes données, déconnexion.
+// Réglages : prénom, profil, réponse vocale, fuseau horaire, effacer mes données, déconnexion.
 import { useMemo, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { Bouton, Carte, Etiquette, Titre } from "../composants/ui";
@@ -9,6 +9,7 @@ export function PageReglages() {
   const [prenom, setPrenom] = useState(moi.prenom);
   const [voix, setVoix] = useState(moi.voixActivee);
   const [fuseau, setFuseau] = useState(moi.fuseau);
+  const [profil, setProfil] = useState(moi.profil ?? "");
   const [enCours, setEnCours] = useState(false);
   const fuseaux = useMemo(() => Intl.supportedValuesOf("timeZone"), []);
 
@@ -16,7 +17,7 @@ export function PageReglages() {
     e.preventDefault();
     setEnCours(true);
     try {
-      await api("/api/settings", { methode: "PATCH", corps: { prenom, voixActivee: voix, fuseau } });
+      await api("/api/settings", { methode: "PATCH", corps: { prenom, voixActivee: voix, fuseau, profil } });
       await rafraichirMoi();
       notifier("Réglages enregistrés.");
     } catch (err) {
@@ -56,6 +57,22 @@ export function PageReglages() {
               required
               className="rounded-full border border-encre/15 bg-white px-4 py-2.5 outline-none focus:border-encre"
             />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <Etiquette>Ton profil</Etiquette>
+            <span className="text-sm text-gris">
+              Études, compétences, langues, ce que tu recherches. Awé s'en sert pour trier les opportunités qu'il te propose.
+            </span>
+            <textarea
+              value={profil}
+              onChange={(e) => setProfil(e.target.value)}
+              maxLength={2000}
+              rows={6}
+              placeholder="Ex. : Master 2 en statistique appliquée à l'agriculture. Data science, machine learning, IA vocale. Français et anglais. Je cherche des stages, des missions freelance, des concours..."
+              className="rounded-3xl border border-encre/15 bg-white px-4 py-3 outline-none focus:border-encre"
+            />
+            <span className="self-end text-xs text-gris">{profil.length} / 2000</span>
           </label>
 
           <label className="flex items-center justify-between gap-4">

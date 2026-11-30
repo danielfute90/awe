@@ -38,6 +38,7 @@ export type Moi = {
   role: "admin" | "membre" | "invite";
   voixActivee: boolean;
   fuseau: string;
+  profil: string | null;
   csrf: string;
   telegram: boolean;
   gmail: { configure: boolean; email: string | null; connecteLe: string | null };

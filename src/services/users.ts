@@ -65,7 +65,7 @@ export async function identifierUtilisateur(telegramId: string): Promise<Utilisa
 }
 
 /** Modifie les réglages (page Réglages du web). Seuls les champs fournis changent. */
-export async function modifierReglages(userId: number, reglages: { prenom?: string; voixActivee?: boolean; fuseau?: string }) {
+export async function modifierReglages(userId: number, reglages: { prenom?: string; voixActivee?: boolean; fuseau?: string; profil?: string | null }) {
   const [maj] = await db.update(users).set(reglages).where(eq(users.id, userId)).returning();
   return maj;
 }

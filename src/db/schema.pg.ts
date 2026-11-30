@@ -30,6 +30,8 @@ export const users = pgTable("users", {
   role: text("role", { enum: ROLES }).notNull().default("membre"),
   voixActivee: boolean("voix_activee").notNull().default(true),
   fuseau: text("fuseau").notNull().default("Europe/Paris"),
+  // Le profil en quelques lignes (études, compétences, ce qu'il cherche) : sert à trier les opportunités.
+  profil: text("profil"),
   createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
 });
 
