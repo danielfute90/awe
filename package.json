@@ -16,6 +16,7 @@
     "web:install": "pnpm --dir web install",
     "web:dev": "pnpm --dir web dev",
     "web:build": "pnpm --dir web build",
+    "opportunites": "tsx src/cli/opportunites.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"test/**/*.test.ts\"",
     "db:generate": "drizzle-kit generate --config drizzle.sqlite.config.ts && drizzle-kit generate --config drizzle.pg.config.ts"

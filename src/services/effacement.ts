@@ -7,13 +7,13 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { config } from "../config.js";
-import { agentLogs, approvals, db, documents, loginLinks, messages, reminders, shoppingItems } from "../db/index.js";
+import { agentLogs, approvals, db, documents, loginLinks, messages, opportunites, reminders, shoppingItems } from "../db/index.js";
 import { emettre } from "./events.js";
 import { deconnecterGmail } from "./gmail.js";
 
 export async function effacerDonnees(userId: number) {
   await deconnecterGmail(userId).catch(() => {}); // prévient Google si possible
-  for (const table of [messages, shoppingItems, reminders, documents, approvals, agentLogs, loginLinks]) {
+  for (const table of [messages, shoppingItems, reminders, documents, approvals, agentLogs, loginLinks, opportunites]) {
     await db.delete(table).where(eq(table.userId, userId));
   }
   // Les fichiers PDF (userId est un nombre : impossible de sortir de storage/).

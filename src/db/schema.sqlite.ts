@@ -5,7 +5,7 @@
 // Les deux doivent TOUJOURS avoir les mêmes tables et les mêmes colonnes.
 // Après une modification : pnpm db:generate (crée les migrations des deux côtés).
 // =====================================================================
-import { blob, index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // Petits raccourcis pour garder le schéma lisible.
 const maintenant = () => new Date();
@@ -149,3 +149,25 @@ export const loginLinks = sqliteTable("login_links", {
   expiresAt: dateHeure("expires_at").notNull(),
   used: booleen("used").notNull().default(false),
 });
+
+// Opportunités trouvées par la veille du matin (stages, concours, bourses...).
+// Le lien est unique par utilisateur : une offre déjà vue n'est jamais enregistrée deux fois.
+export const opportunites = sqliteTable(
+  "opportunites",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    categorie: text("categorie").notNull(), // stage, freelance, concours, hackathon, evenement, financement, entrepreneuriat, formation
+    titre: text("titre").notNull(),
+    organisme: text("organisme"),
+    lien: text("lien").notNull(),
+    dateLimite: text("date_limite"), // AAAA-MM-JJ, ou vide si inconnue
+    dateOuverture: text("date_ouverture"), // AAAA-MM-JJ : utile pour les appels annoncés mais pas encore ouverts
+    avantage: text("avantage"), // ce qu'on obtient : montant, bourse, prix...
+    conditions: text("conditions"), // éligibilité (Bénin ?), frais éventuels
+    resume: text("resume").notNull(),
+    envoyee: booleen("envoyee").notNull().default(false), // déjà présentée dans un résumé du matin ?
+    createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
+  },
+  (t) => [uniqueIndex("opportunites_user_lien_idx").on(t.userId, t.lien), index("opportunites_user_date_idx").on(t.userId, t.createdAt)],
+);

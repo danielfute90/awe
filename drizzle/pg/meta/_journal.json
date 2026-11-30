@@ -29,6 +29,20 @@
       "when": 1796027700056,
       "tag": "0003_puzzling_dagger",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796028916134,
+      "tag": "0004_special_franklin_richards",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796030577453,
+      "tag": "0005_tricky_night_nurse",
+      "breakpoints": true
     }
   ]
 }

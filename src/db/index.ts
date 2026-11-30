@@ -57,6 +57,7 @@ export const {
   agentLogs,
   webSessions,
   loginLinks,
+  opportunites,
 } = schema;
 export { ROLES } from "./schema.sqlite.js";
 

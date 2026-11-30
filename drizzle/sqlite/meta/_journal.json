@@ -29,6 +29,20 @@
       "when": 1796027698349,
       "tag": "0003_late_mindworm",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796028914413,
+      "tag": "0004_nasty_joshua_kane",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796030575045,
+      "tag": "0005_bouncy_karnak",
+      "breakpoints": true
     }
   ]
 }
