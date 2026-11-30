@@ -79,8 +79,12 @@ test("avant 7 h, rien ne se lance", async () => {
 
 test("à 7 h passées : la veille tourne, le résumé part sur Telegram, une seule fois par jour", async () => {
   const recus: string[] = [];
+  const boutons: string[] = [];
   const arreter = ecouter(moiId, (e) => {
-    if (e.type === "notification") recus.push(e.texte);
+    if (e.type === "notification") {
+      recus.push(e.texte);
+      boutons.push(...(e.boutons ?? []).map((b) => b.donnees));
+    }
   });
   await Promise.all(await lancerVeillesDuMatin(SEPT_H_30));
   // La même minute (ou la suivante) : déjà faite, on ne relance pas.
@@ -93,10 +97,14 @@ test("à 7 h passées : la veille tourne, le résumé part sur Telegram, une seu
   assert.match(recus[1], /^STAGES \(1\)/);
   assert.match(recus[1], /Avantage : 1 000 \$ de prix/);
   assert.match(recus[1], /Date limite : 15\/01\/2099/);
+  // Un bouton « Suivre » par offre, qui porte l'id de l'opportunité.
+  assert.match(boutons[0], /^opp:suivre:\d+$/);
   // Les opportunités présentées sont marquées comme envoyées.
   assert.ok((await listerOpportunites(moiId)).every((o) => o.envoyee));
 });
 
 test("résumé vide : un message court, pour savoir que la veille a bien tourné", () => {
-  assert.deepEqual(composerResume([], "2026-12-02"), ["Veille du 02/12/2026 : rien de nouveau aujourd'hui. Je recommence demain matin."]);
+  assert.deepEqual(composerResume([], "2026-12-02"), [
+    { texte: "Veille du 02/12/2026 : rien de nouveau aujourd'hui. Je recommence demain matin.", boutons: [] },
+  ]);
 });

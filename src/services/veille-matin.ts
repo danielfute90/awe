@@ -58,26 +58,36 @@ export function presenter(o: Opportunite, numero: number) {
   return lignes.join("\n");
 }
 
+/** Un message du résumé, avec ses boutons Telegram (« Suivre 1 », « Suivre 2 »...). */
+export type MessageResume = { texte: string; boutons: { texte: string; donnees: string }[] };
+
 /**
  * Le résumé du matin, découpé en messages : un par catégorie (coupé en
  * plusieurs si trop long), précédé d'un message d'en-tête.
+ * Sous chaque message, un bouton « Suivre n » par offre : un clic l'ajoute au suivi des candidatures.
  */
-export function composerResume(liste: Opportunite[], jour: string): string[] {
+export function composerResume(liste: Opportunite[], jour: string): MessageResume[] {
   if (liste.length === 0) {
-    return [`Veille du ${dateFr(jour)} : rien de nouveau aujourd'hui. Je recommence demain matin.`];
+    return [{ texte: `Veille du ${dateFr(jour)} : rien de nouveau aujourd'hui. Je recommence demain matin.`, boutons: [] }];
   }
-  const messages = [`Veille du ${dateFr(jour)} : ${liste.length} nouvelle(s) opportunité(s).`];
+  const messages: MessageResume[] = [
+    {
+      texte: `Veille du ${dateFr(jour)} : ${liste.length} nouvelle(s) opportunité(s).\nTouche « Suivre » sous une offre qui t'intéresse : je l'ajoute à tes candidatures et je te rappelle la date limite.`,
+      boutons: [],
+    },
+  ];
   for (const categorie of Object.keys(CATEGORIES) as Categorie[]) {
     const dansCategorie = liste.filter((o) => o.categorie === categorie);
     if (dansCategorie.length === 0) continue;
-    let courant = `${TITRES[categorie]} (${dansCategorie.length})`;
+    let courant: MessageResume = { texte: `${TITRES[categorie]} (${dansCategorie.length})`, boutons: [] };
     dansCategorie.forEach((o, i) => {
       const bloc = presenter(o, i + 1);
-      if (courant.length + bloc.length + 2 > TAILLE_MAX_MESSAGE) {
+      if (courant.texte.length + bloc.length + 2 > TAILLE_MAX_MESSAGE) {
         messages.push(courant);
-        courant = `${TITRES[categorie]} (suite)`;
+        courant = { texte: `${TITRES[categorie]} (suite)`, boutons: [] };
       }
-      courant += `\n\n${bloc}`;
+      courant.texte += `\n\n${bloc}`;
+      courant.boutons.push({ texte: `Suivre ${i + 1}`, donnees: `opp:suivre:${o.id}` });
     });
     messages.push(courant);
   }
@@ -87,10 +97,10 @@ export function composerResume(liste: Opportunite[], jour: string): string[] {
 /** Envoie le résumé (opportunités pas encore présentées), puis les marque comme envoyées. */
 export async function envoyerResume(userId: number, jour: string) {
   const liste = await opportunitesNonEnvoyees(userId);
-  for (const texte of composerResume(liste, jour)) {
+  for (const { texte, boutons } of composerResume(liste, jour)) {
     // Visible dans la conversation du site, mais hors de la mémoire de Claude (trop long, coûterait à chaque message).
     await enregistrerMessage(userId, "telegram", "assistant", texte, true);
-    emettre(userId, { type: "notification", texte }); // le bot l'envoie sur Telegram
+    emettre(userId, { type: "notification", texte, boutons }); // le bot l'envoie sur Telegram, avec les boutons
   }
   for (const o of liste) await db.update(opportunites).set({ envoyee: true }).where(eq(opportunites.id, o.id));
   return liste.length;

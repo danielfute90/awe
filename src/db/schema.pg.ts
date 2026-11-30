@@ -76,6 +76,9 @@ export const reminders = pgTable(
     texte: text("texte").notNull(),
     dueAt: dateHeure("due_at").notNull(),
     envoye: boolean("envoye").notNull().default(false),
+    // Rappel automatique d'une candidature (supprimé si la candidature est envoyée ou abandonnée).
+    // Pas de clé étrangère : la table candidatures est définie plus bas.
+    candidatureId: integer("candidature_id"),
     createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
   },
   (t) => [index("reminders_echeance_idx").on(t.envoye, t.dueAt)],
@@ -168,3 +171,33 @@ export const opportunites = pgTable(
   },
   (t) => [uniqueIndex("opportunites_user_lien_idx").on(t.userId, t.lien), index("opportunites_user_date_idx").on(t.userId, t.createdAt)],
 );
+
+// Candidatures suivies (étage B) : une opportunité qui intéresse l'utilisateur devient
+// un dossier avec un statut, un historique et des rappels avant la date limite.
+export const STATUTS_CANDIDATURE = ["a_preparer", "envoyee", "acceptee", "refusee", "abandonnee"] as const;
+export const candidatures = pgTable(
+  "candidatures",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    opportuniteId: integer("opportunite_id").references(() => opportunites.id, { onDelete: "set null" }),
+    titre: text("titre").notNull(),
+    organisme: text("organisme"),
+    lien: text("lien"),
+    dateLimite: text("date_limite"), // AAAA-MM-JJ
+    statut: text("statut", { enum: STATUTS_CANDIDATURE }).notNull().default("a_preparer"),
+    envoyeeLe: dateHeure("envoyee_le"),
+    reponseLe: dateHeure("reponse_le"),
+    createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
+    updatedAt: dateHeure("updated_at").notNull().$defaultFn(maintenant),
+  },
+  (t) => [index("candidatures_user_idx").on(t.userId, t.statut)],
+);
+
+// Historique d'une candidature : chaque changement de statut, chaque note.
+export const candidatureHistorique = pgTable("candidature_historique", {
+  id: serial("id").primaryKey(),
+  candidatureId: integer("candidature_id").notNull().references(() => candidatures.id, { onDelete: "cascade" }),
+  texte: text("texte").notNull(),
+  createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
+});

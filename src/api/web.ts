@@ -15,6 +15,9 @@ import { effacerDonnees } from "../services/effacement.js";
 import { ecouter } from "../services/events.js";
 import { compteGmail, gmailConfigure, messageDeconnexion } from "../services/gmail.js";
 import { pageMessages } from "../services/messages.js";
+import { listerCandidatures, mettreAJourCandidature, statistiques, suivreOpportunite } from "../services/candidatures.js";
+import { listerOpportunites } from "../services/opportunites.js";
+import { STATUTS_CANDIDATURE } from "../db/index.js";
 import { fuseauValide } from "../services/temps.js";
 import { modifierReglages } from "../services/users.js";
 import { routesAdmin } from "./admin.js";
@@ -133,6 +136,40 @@ export async function routesWeb(app: FastifyInstance) {
       .type("application/pdf")
       .header("content-disposition", `${mode}; filename*=UTF-8''${encodeURIComponent(nom)}`)
       .send(contenu);
+  });
+
+  // --- Opportunités et candidatures ------------------------------------------------
+  app.get("/api/opportunites", async (req) => {
+    const [liste, suivies] = await Promise.all([listerOpportunites(req.utilisateur.id, 100), listerCandidatures(req.utilisateur.id)]);
+    const idsSuivis = new Set(suivies.map((c) => c.opportuniteId));
+    return liste.map((o) => ({ ...o, suivie: idsSuivis.has(o.id) }));
+  });
+
+  app.post("/api/opportunites/:id/suivre", async (req, reply) => {
+    const p = verifier(idParam, req.params, reply);
+    if (!p) return;
+    const r = await suivreOpportunite(req.utilisateur.id, p.id, req.utilisateur.fuseau);
+    if (!r.candidature) return reply.code(404).send({ erreur: "opportunité introuvable" });
+    return { candidatureId: r.candidature.id, nouvelle: r.nouvelle, rappels: r.rappels };
+  });
+
+  app.get("/api/candidatures", async (req) => ({
+    chiffres: await statistiques(req.utilisateur.id),
+    candidatures: await listerCandidatures(req.utilisateur.id),
+  }));
+
+  app.patch("/api/candidatures/:id", async (req, reply) => {
+    const p = verifier(idParam, req.params, reply);
+    const corps =
+      p &&
+      verifier(
+        z.object({ statut: z.enum(STATUTS_CANDIDATURE).optional(), note: z.string().trim().max(1000).optional() }),
+        req.body,
+        reply,
+      );
+    if (!p || !corps) return;
+    const c = await mettreAJourCandidature(req.utilisateur.id, p.id, corps);
+    return c ?? reply.code(404).send({ erreur: "candidature introuvable" });
   });
 
   // --- Validations -------------------------------------------------------------

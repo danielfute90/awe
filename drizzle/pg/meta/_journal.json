@@ -43,6 +43,13 @@
       "when": 1796030577453,
       "tag": "0005_tricky_night_nurse",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796035939725,
+      "tag": "0006_ancient_proudstar",
+      "breakpoints": true
     }
   ]
 }

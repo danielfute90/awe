@@ -58,8 +58,10 @@ export const {
   webSessions,
   loginLinks,
   opportunites,
+  candidatures,
+  candidatureHistorique,
 } = schema;
-export { ROLES } from "./schema.sqlite.js";
+export { ROLES, STATUTS_CANDIDATURE } from "./schema.sqlite.js";
 
 // Types pratiques pour le reste du code.
 export type Utilisateur = typeof schemaSqlite.users.$inferSelect;

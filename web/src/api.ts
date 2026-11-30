@@ -63,6 +63,32 @@ export type Tache = { tacheId: string; debut: string; tokens: number; cout: numb
 export type Message = { id: number; source: "telegram" | "web"; role: "user" | "assistant"; texte: string; createdAt: string };
 export type Article = { id: number; nom: string; quantite: string | null; fait: boolean };
 export type Document = { id: number; titre: string; createdAt: string };
+export type Opportunite = {
+  id: number;
+  categorie: string;
+  titre: string;
+  organisme: string | null;
+  lien: string;
+  dateOuverture: string | null;
+  dateLimite: string | null;
+  avantage: string | null;
+  conditions: string | null;
+  resume: string;
+  createdAt: string;
+  suivie: boolean;
+};
+export type StatutCandidature = "a_preparer" | "envoyee" | "acceptee" | "refusee" | "abandonnee";
+export type Candidature = {
+  id: number;
+  titre: string;
+  organisme: string | null;
+  lien: string | null;
+  dateLimite: string | null;
+  statut: StatutCandidature;
+  updatedAt: string;
+  historique: { id: number; texte: string; createdAt: string }[];
+};
+export type Chiffres = { detectees: number; aTraiter: number; envoyees: number; enAttente: number; acceptees: number; refusees: number };
 export type Demande = { id: number; outil: string; apercu: string; avertissement: string | null; expiresAt: string };
 export type DemandePassee = Demande & { statut: string; resultat: string | null; createdAt: string };
 
@@ -72,6 +98,7 @@ export type Evenement =
   | { type: "message"; message: Message }
   | { type: "etat"; etat: EtatAwe }
   | { type: "courses" }
+  | { type: "candidatures" }
   | { type: "rappel"; rappel: { texte: string } }
   | { type: "notification"; texte: string }
   | { type: "document" }

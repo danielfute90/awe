@@ -43,6 +43,13 @@
       "when": 1796030575045,
       "tag": "0005_bouncy_karnak",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796035937756,
+      "tag": "0006_yummy_james_howlett",
+      "breakpoints": true
     }
   ]
 }

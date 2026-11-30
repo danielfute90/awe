@@ -8,6 +8,7 @@ import { envoyerEmailOutil, envoyerListeParEmailOutil } from "./envoi.js";
 import { creerPdfOutil } from "./pdf.js";
 import { chercherEmailsOutil, lireEmailOutil, resumerEmailsOutil, supprimerEmailOutil } from "./gmail.js";
 import { creerRappelOutil, voirRappels } from "./rappels.js";
+import { ajouterCandidature, mettreAJourCandidatureOutil, suivreOpportuniteOutil, voirCandidatures, voirOpportunites } from "./candidatures.js";
 
 const TOUS_LES_OUTILS: OutilAwe[] = [
   // Courses et rappels
@@ -27,6 +28,12 @@ const TOUS_LES_OUTILS: OutilAwe[] = [
   envoyerListeParEmailOutil,
   // Documents
   creerPdfOutil,
+  // Opportunités et candidatures
+  voirOpportunites,
+  suivreOpportuniteOutil,
+  ajouterCandidature,
+  voirCandidatures,
+  mettreAJourCandidatureOutil,
 ];
 
 /** Les outils proposés au modèle pour ce rôle. */

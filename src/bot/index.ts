@@ -13,6 +13,7 @@ import type { AweContext } from "./contexte.js";
 import { commandesAdmin } from "./admin.js";
 import { identification, limiteDebit } from "./identification.js";
 import { enregistrerTexte } from "./texte.js";
+import { enregistrerSuivi } from "./suivi.js";
 import { enregistrerValidations } from "./validations.js";
 import { enregistrerVocal } from "./vocal.js";
 
@@ -51,6 +52,7 @@ export function creerBot(token: string) {
   bot.use(commandesAdmin);
   enregistrerCommandes(bot);
   enregistrerValidations(bot);
+  enregistrerSuivi(bot);
   enregistrerVocal(bot);
   enregistrerTexte(bot);
 
@@ -77,7 +79,16 @@ export function creerBot(token: string) {
         if (evenement.type === "rappel") {
           await bot.api.sendMessage(telegramId, `Rappel : ${evenement.rappel.texte}`);
         } else if (evenement.type === "notification") {
-          await bot.api.sendMessage(telegramId, evenement.texte);
+          // Boutons éventuels (ex. « Suivre 1 », « Suivre 2 »), 4 par ligne.
+          const clavier = new InlineKeyboard();
+          (evenement.boutons ?? []).forEach((b, i) => {
+            clavier.text(b.texte, b.donnees);
+            if (i % 4 === 3) clavier.row();
+          });
+          await bot.api.sendMessage(telegramId, evenement.texte, {
+            link_preview_options: { is_disabled: true }, // pas d'aperçu géant pour chaque lien
+            ...(evenement.boutons?.length ? { reply_markup: clavier } : {}),
+          });
         } else if (evenement.type === "document") {
           // Le PDF est dans la base : on le relit, puis on l'envoie comme fichier.
           const doc = await documentDe(userId, evenement.document.id);

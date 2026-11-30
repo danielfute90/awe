@@ -25,6 +25,12 @@ export const PERMISSIONS: Record<string, Niveau> = {
   resumer_emails: "auto",
   // Documents
   creer_pdf: "auto",
+  // Opportunités et candidatures
+  voir_opportunites: "auto",
+  suivre_opportunite: "auto",
+  ajouter_candidature: "auto",
+  voir_candidatures: "auto",
+  mettre_a_jour_candidature: "auto",
   // Envois : validation humaine obligatoire
   envoyer_email: "approval",
   envoyer_liste_par_email: "approval",

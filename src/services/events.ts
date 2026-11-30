@@ -16,7 +16,10 @@ export type EvenementAwe =
   | { type: "courses" }
   | { type: "rappel"; rappel: { id: number; texte: string; dueAt: Date } }
   // Une info à pousser à l'utilisateur (Gmail connecté, accès expiré, alerte...).
-  | { type: "notification"; texte: string }
+  // "boutons" : boutons Telegram sous le message (ex. « Suivre 1 » sous le résumé du matin).
+  | { type: "notification"; texte: string; boutons?: { texte: string; donnees: string }[] }
+  // Les candidatures suivies ont changé (page Candidatures à recharger).
+  | { type: "candidatures" }
   // Un PDF vient d'être créé.
   | { type: "document"; document: { id: number; titre: string; fichier: string } }
   // Une action attend la validation de l'utilisateur (ex. envoi d'email).

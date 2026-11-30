@@ -1,0 +1,93 @@
+// Outils du suivi des candidatures (étage B) : voir les opportunités trouvées par la veille,
+// en suivre une, ajouter une candidature trouvée ailleurs, voir et mettre à jour ses dossiers.
+import { z } from "zod";
+import { STATUTS_CANDIDATURE } from "../db/index.js";
+import {
+  ajouterCandidatureLibre,
+  LIBELLES_STATUT,
+  listerCandidatures,
+  mettreAJourCandidature,
+  statistiques,
+  suivreOpportunite,
+} from "../services/candidatures.js";
+import { listerOpportunites } from "../services/opportunites.js";
+import { definirOutil } from "./definir.js";
+
+export const voirOpportunites = definirOutil({
+  nom: "voir_opportunites",
+  description:
+    "Liste les dernières opportunités trouvées par la veille du matin (id, catégorie, titre, organisme, date limite, avantage). Sert à retrouver l'id d'une offre dont parle l'utilisateur.",
+  parametres: z.object({}),
+  executer: async (_args, ctx) =>
+    (await listerOpportunites(ctx.utilisateur.id, 40)).map(({ id, categorie, titre, organisme, dateLimite, avantage }) => ({
+      id,
+      categorie,
+      titre,
+      organisme,
+      dateLimite,
+      avantage,
+    })),
+});
+
+export const suivreOpportuniteOutil = definirOutil({
+  nom: "suivre_opportunite",
+  description:
+    "Ajoute une opportunité trouvée par la veille au suivi des candidatures (statut « à préparer ») et programme les rappels avant sa date limite. Utilise l'id donné par voir_opportunites.",
+  parametres: z.object({ opportunite_id: z.number().int().positive() }),
+  executer: async ({ opportunite_id }, ctx) => {
+    const r = await suivreOpportunite(ctx.utilisateur.id, opportunite_id, ctx.utilisateur.fuseau);
+    if (!r.candidature) return "REFUSÉ : opportunité introuvable. Vérifie l'id avec voir_opportunites.";
+    return { candidature_id: r.candidature.id, deja_suivie: !r.nouvelle, rappels_programmes: r.rappels };
+  },
+});
+
+export const ajouterCandidature = definirOutil({
+  nom: "ajouter_candidature",
+  description:
+    "Ajoute au suivi une candidature que la veille n'a pas trouvée (l'utilisateur en a entendu parler ailleurs). N'invente aucune information : ce que l'utilisateur ne donne pas reste null.",
+  parametres: z.object({
+    titre: z.string().min(3).max(200),
+    organisme: z.string().max(120).nullable(),
+    lien: z.string().max(500).nullable(),
+    date_limite: z.string().nullable().describe("AAAA-MM-JJ, ou null si inconnue"),
+  }),
+  executer: async (args, ctx) => {
+    const r = await ajouterCandidatureLibre(ctx.utilisateur.id, args, ctx.utilisateur.fuseau);
+    return { candidature_id: r.candidature.id, rappels_programmes: r.rappels };
+  },
+});
+
+export const voirCandidatures = definirOutil({
+  nom: "voir_candidatures",
+  description:
+    "Affiche le tableau de bord des candidatures : chiffres clés, puis chaque dossier (id, titre, statut, date limite, dernières notes).",
+  parametres: z.object({}),
+  executer: async (_args, ctx) => ({
+    chiffres: await statistiques(ctx.utilisateur.id),
+    candidatures: (await listerCandidatures(ctx.utilisateur.id)).map((c) => ({
+      id: c.id,
+      titre: c.titre,
+      organisme: c.organisme,
+      statut: LIBELLES_STATUT[c.statut],
+      dateLimite: c.dateLimite,
+      lien: c.lien,
+      dernieresNotes: c.historique.slice(0, 3).map((h) => h.texte),
+    })),
+  }),
+});
+
+export const mettreAJourCandidatureOutil = definirOutil({
+  nom: "mettre_a_jour_candidature",
+  description:
+    "Change le statut d'une candidature et/ou y ajoute une note (ex. « dossier envoyé le 3 décembre », « entretien prévu le 10 »). Statuts : a_preparer, envoyee, acceptee, refusee, abandonnee. Passer à envoyee, acceptee, refusee ou abandonnee annule les rappels de date limite.",
+  parametres: z.object({
+    candidature_id: z.number().int().positive(),
+    statut: z.enum(STATUTS_CANDIDATURE).nullable().describe("Nouveau statut, ou null pour seulement ajouter une note"),
+    note: z.string().max(1000).nullable(),
+  }),
+  executer: async ({ candidature_id, statut, note }, ctx) => {
+    const c = await mettreAJourCandidature(ctx.utilisateur.id, candidature_id, { statut, note });
+    if (!c) return "REFUSÉ : candidature introuvable. Vérifie l'id avec voir_candidatures.";
+    return { id: c.id, titre: c.titre, statut: LIBELLES_STATUT[c.statut] };
+  },
+});

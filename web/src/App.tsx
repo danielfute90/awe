@@ -8,10 +8,12 @@ import { Mascotte, LIBELLES_ETAT } from "./composants/Mascotte";
 import { PageAdmin } from "./pages/Admin";
 import {
   IconeAdmin,
+  IconeCandidatures,
   IconeConnexions,
   IconeConversation,
   IconeCourses,
   IconeDocuments,
+  IconeOpportunites,
   IconeReglages,
   IconeValidation,
 } from "./composants/icones";
@@ -19,7 +21,9 @@ import { FournisseurAwe, useAwe } from "./contexte";
 import { PageConnexion } from "./pages/Connexion";
 import { PageConnexions } from "./pages/Connexions";
 import { PageConversation } from "./pages/Conversation";
+import { PageCandidatures } from "./pages/Candidatures";
 import { PageCourses } from "./pages/Courses";
+import { PageOpportunites } from "./pages/Opportunites";
 import { PageDocuments } from "./pages/Documents";
 import { PageReglages } from "./pages/Reglages";
 import { PageValidations } from "./pages/Validations";
@@ -28,6 +32,8 @@ import { PageValidations } from "./pages/Validations";
 type Page = { chemin: string; nom: string; icone: ReactNode; page: () => ReactNode };
 const PAGES: Page[] = [
   { chemin: "/", nom: "Conversation", icone: <IconeConversation />, page: () => <PageConversation /> },
+  { chemin: "/opportunites", nom: "Opportunités", icone: <IconeOpportunites />, page: () => <PageOpportunites /> },
+  { chemin: "/candidatures", nom: "Candidatures", icone: <IconeCandidatures />, page: () => <PageCandidatures /> },
   { chemin: "/validations", nom: "Validations", icone: <IconeValidation />, page: () => <PageValidations /> },
   { chemin: "/courses", nom: "Courses", icone: <IconeCourses />, page: () => <PageCourses /> },
   { chemin: "/documents", nom: "Documents", icone: <IconeDocuments />, page: () => <PageDocuments /> },
