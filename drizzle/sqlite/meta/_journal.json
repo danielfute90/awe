@@ -57,6 +57,13 @@
       "when": 1796036516358,
       "tag": "0007_silky_toxin",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796037475041,
+      "tag": "0008_tearful_mandrill",
+      "breakpoints": true
     }
   ]
 }

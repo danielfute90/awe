@@ -89,6 +89,16 @@ export type Candidature = {
   historique: { id: number; texte: string; createdAt: string }[];
   analyse: Analyse | null;
   analyseLe: string | null;
+  dossier: Dossier | null;
+};
+export type Dossier = {
+  brouillon: { lettre_motivation: string | null; reponses: { question: string; reponse: string }[]; a_completer: string[] };
+  verification: {
+    affirmations_non_prouvees: string[];
+    problemes: { gravite: "bloquant" | "a_corriger" | "conseil"; texte: string }[];
+  } | null;
+  documentId: number | null;
+  createdAt: string;
 };
 export type Analyse = {
   resume_offre: string;

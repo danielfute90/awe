@@ -263,7 +263,11 @@ export function lancerAnalyseAuto(userId: number, candidatureId: number, titre: 
       if (!a) return;
       const messages = presenterAnalyse(titre, a);
       if (!cvFourni) messages.push("Je n'ai pas encore ton CV : envoie-le-moi en PDF ici, et je referai la comparaison critère par critère.");
-      for (const texte of messages) emettre(userId, { type: "notification", texte });
+      messages.forEach((texte, i) => {
+        // Sous le dernier message : de quoi passer à l'étape suivante (étage D).
+        const boutons = i === messages.length - 1 ? [{ texte: "Préparer le dossier", donnees: `dossier:preparer:${candidatureId}` }] : undefined;
+        emettre(userId, { type: "notification", texte, boutons });
+      });
     })
     .catch((err) => {
       log.error({ err, candidatureId }, "Analyse automatique impossible");

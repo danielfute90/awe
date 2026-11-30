@@ -9,7 +9,7 @@
 //     ou abandonnée (inutile de rappeler une date limite déjà réglée).
 // =====================================================================
 import { and, count, desc, eq, inArray } from "drizzle-orm";
-import { analyses, candidatureHistorique, candidatures, db, opportunites, reminders, STATUTS_CANDIDATURE } from "../db/index.js";
+import { analyses, brouillons, candidatureHistorique, candidatures, db, opportunites, reminders, STATUTS_CANDIDATURE } from "../db/index.js";
 import { lancerAnalyseAuto } from "./analyse.js";
 import { emettre } from "./events.js";
 import { nettoyerLien } from "./opportunites.js";
@@ -145,6 +145,7 @@ export async function listerCandidatures(userId: number) {
     ? await db.select().from(candidatureHistorique).where(inArray(candidatureHistorique.candidatureId, ids)).orderBy(desc(candidatureHistorique.createdAt), desc(candidatureHistorique.id))
     : [];
   const lesAnalyses = ids.length ? await db.select().from(analyses).where(inArray(analyses.candidatureId, ids)) : [];
+  const lesBrouillons = ids.length ? await db.select().from(brouillons).where(inArray(brouillons.candidatureId, ids)) : [];
   return liste.map((c) => {
     const a = lesAnalyses.find((x) => x.candidatureId === c.id);
     return {
@@ -152,6 +153,12 @@ export async function listerCandidatures(userId: number) {
       historique: historique.filter((h) => h.candidatureId === c.id),
       analyse: a ? (JSON.parse(a.contenu) as unknown) : null,
       analyseLe: a?.createdAt ?? null,
+      dossier: (() => {
+        const b = lesBrouillons.find((x) => x.candidatureId === c.id);
+        return b
+          ? { brouillon: JSON.parse(b.contenu) as unknown, verification: b.verification ? (JSON.parse(b.verification) as unknown) : null, documentId: b.documentId, createdAt: b.createdAt }
+          : null;
+      })(),
     };
   });
 }

@@ -18,6 +18,7 @@ import { pageMessages } from "../services/messages.js";
 import { listerCandidatures, mettreAJourCandidature, statistiques, suivreOpportunite } from "../services/candidatures.js";
 import { listerOpportunites } from "../services/opportunites.js";
 import { analyserCandidature } from "../services/analyse.js";
+import { preparerDossier } from "../services/redaction.js";
 import { ErreurCv, enregistrerCvPdf, supprimerCv } from "../services/cv.js";
 import { STATUTS_CANDIDATURE } from "../db/index.js";
 import { fuseauValide } from "../services/temps.js";
@@ -183,6 +184,19 @@ export async function routesWeb(app: FastifyInstance) {
     } catch (err) {
       req.log.error({ err }, "analyse impossible");
       return reply.code(502).send({ erreur: "L'analyse n'a pas abouti. Réessaie dans un moment." });
+    }
+  });
+
+  app.post("/api/candidatures/:id/dossier", async (req, reply) => {
+    const p = verifier(idParam, req.params, reply);
+    const corps = p && verifier(z.object({ infos: z.string().trim().max(3000).optional() }), req.body ?? {}, reply);
+    if (!p || !corps) return;
+    try {
+      const r = await preparerDossier(req.utilisateur.id, p.id, corps.infos || null);
+      return r ?? reply.code(404).send({ erreur: "candidature introuvable" });
+    } catch (err) {
+      req.log.error({ err }, "préparation du dossier impossible");
+      return reply.code(502).send({ erreur: "La préparation n'a pas abouti. Réessaie dans un moment." });
     }
   });
 

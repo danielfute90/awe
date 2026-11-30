@@ -219,3 +219,17 @@ export const analyses = sqliteTable("analyses", {
   contenu: text("contenu").notNull(),
   createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
 });
+
+// Brouillons d'un dossier (étage D) : lettre de motivation, réponses au formulaire,
+// et le rapport de vérification de cohérence. Le dernier brouillon remplace le précédent.
+export const brouillons = sqliteTable("brouillons", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  candidatureId: integer("candidature_id")
+    .notNull()
+    .unique()
+    .references(() => candidatures.id, { onDelete: "cascade" }),
+  contenu: text("contenu").notNull(), // JSON : lettre, réponses, éléments à compléter
+  verification: text("verification"), // JSON : problèmes trouvés par la vérification de cohérence
+  documentId: integer("document_id"), // le PDF des brouillons (table documents)
+  createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
+});

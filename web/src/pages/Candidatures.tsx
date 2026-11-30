@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { api, type Candidature, type Chiffres, type StatutCandidature } from "../api";
 import { BlocAnalyse } from "../composants/BlocAnalyse";
+import { BlocDossier } from "../composants/BlocDossier";
 import { Bouton, Carte, Etiquette, Pastille, Titre, Vide, formaterDate } from "../composants/ui";
 import { useAwe, useDonnees } from "../contexte";
 import { dateFr, joursAvant } from "./Opportunites";
@@ -30,6 +31,9 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
   const [ouvert, setOuvert] = useState(false);
   const [analyseOuverte, setAnalyseOuverte] = useState(false);
   const [analyseEnCours, setAnalyseEnCours] = useState(false);
+  const [dossierOuvert, setDossierOuvert] = useState(false);
+  const [dossierEnCours, setDossierEnCours] = useState(false);
+  const [infos, setInfos] = useState("");
   const jours = c.dateLimite ? joursAvant(c.dateLimite) : null;
 
   const modifier = async (corps: { statut?: StatutCandidature; note?: string }) => {
@@ -51,6 +55,20 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
       notifier(err instanceof Error ? err.message : "Erreur");
     } finally {
       setAnalyseEnCours(false);
+    }
+  };
+
+  const preparer = async () => {
+    setDossierEnCours(true);
+    try {
+      await api(`/api/candidatures/${c.id}/dossier`, { methode: "POST", corps: infos.trim() ? { infos } : {} });
+      await apres();
+      setDossierOuvert(true);
+      setInfos("");
+    } catch (err) {
+      notifier(err instanceof Error ? err.message : "Erreur");
+    } finally {
+      setDossierEnCours(false);
     }
   };
 
@@ -121,6 +139,31 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
           </div>
           {c.analyse && analyseOuverte && <BlocAnalyse a={c.analyse} />}
         </div>
+
+        {c.statut === "a_preparer" && (
+          <div className="mt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {c.dossier && (
+                <button onClick={() => setDossierOuvert(!dossierOuvert)} aria-expanded={dossierOuvert} className="text-sm font-semibold underline">
+                  {dossierOuvert ? "Masquer les brouillons" : "Voir les brouillons du dossier"}
+                </button>
+              )}
+              <Bouton variante="discret" onClick={preparer} disabled={dossierEnCours} className="!py-2 text-sm">
+                {dossierEnCours ? "Rédaction et vérification (1 à 2 min)..." : c.dossier ? "Refaire les brouillons" : "Préparer le dossier"}
+              </Bouton>
+            </div>
+            <textarea
+              value={infos}
+              onChange={(e) => setInfos(e.target.value)}
+              maxLength={3000}
+              rows={2}
+              placeholder="Informations à ajouter (facultatif) : ex. « stage à l'INRAB de juin à août 2025, analyse de rendements de maïs »"
+              aria-label={`Informations pour le dossier ${c.titre}`}
+              className="mt-2 w-full rounded-2xl border border-encre/15 bg-white px-4 py-2 text-sm outline-none focus:border-encre"
+            />
+            {c.dossier && dossierOuvert && <BlocDossier d={c.dossier} />}
+          </div>
+        )}
 
         <form onSubmit={ajouterNote} className="mt-3 flex gap-2">
           <input

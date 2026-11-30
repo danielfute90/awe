@@ -12,6 +12,8 @@ import {
   ajouterCandidature,
   analyserCandidatureOutil,
   mettreAJourCandidatureOutil,
+  preparerDossierOutil,
+  voirBrouillons,
   suivreOpportuniteOutil,
   voirAnalyse,
   voirCandidatures,
@@ -44,6 +46,8 @@ const TOUS_LES_OUTILS: OutilAwe[] = [
   mettreAJourCandidatureOutil,
   analyserCandidatureOutil,
   voirAnalyse,
+  preparerDossierOutil,
+  voirBrouillons,
 ];
 
 /** Les outils proposés au modèle pour ce rôle. */

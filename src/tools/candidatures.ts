@@ -12,6 +12,7 @@ import {
 } from "../services/candidatures.js";
 import { analyseDe, analyserCandidature } from "../services/analyse.js";
 import { listerOpportunites } from "../services/opportunites.js";
+import { brouillonsDe, preparerDossier, resumeVerification } from "../services/redaction.js";
 import { definirOutil } from "./definir.js";
 
 export const voirOpportunites = definirOutil({
@@ -112,5 +113,31 @@ export const voirAnalyse = definirOutil({
     const [c] = (await listerCandidatures(ctx.utilisateur.id)).filter((x) => x.id === candidature_id);
     if (!c) return "REFUSÉ : candidature introuvable.";
     return (await analyseDe(c.id)) ?? "Pas encore d'analyse pour cette candidature : utilise analyser_candidature.";
+  },
+});
+
+export const preparerDossierOutil = definirOutil({
+  nom: "preparer_dossier",
+  description:
+    "Rédige les brouillons d'une candidature (lettre de motivation, réponses au formulaire), les vérifie (affirmations non prouvées par le CV, incohérences, trous à compléter, date limite, documents manquants) et les envoie en PDF. Prend une à deux minutes. « informations » : ce que l'utilisateur vient de te donner en plus de son CV (recopie-le fidèlement, n'ajoute rien).",
+  parametres: z.object({
+    candidature_id: z.number().int().positive(),
+    informations: z.string().max(3000).nullable().describe("Informations données par l'utilisateur lui-même, ou null"),
+  }),
+  executer: async ({ candidature_id, informations }, ctx) => {
+    const r = await preparerDossier(ctx.utilisateur.id, candidature_id, informations);
+    if (!r) return "REFUSÉ : candidature introuvable. Vérifie l'id avec voir_candidatures.";
+    return { pdf_envoye: true, a_completer: r.brouillon.a_completer, verification: resumeVerification(r.verification) };
+  },
+});
+
+export const voirBrouillons = definirOutil({
+  nom: "voir_brouillons",
+  description: "Affiche les derniers brouillons d'une candidature (lettre, réponses) et leur vérification, sans les refaire.",
+  parametres: z.object({ candidature_id: z.number().int().positive() }),
+  executer: async ({ candidature_id }, ctx) => {
+    const [c] = (await listerCandidatures(ctx.utilisateur.id)).filter((x) => x.id === candidature_id);
+    if (!c) return "REFUSÉ : candidature introuvable.";
+    return (await brouillonsDe(c.id)) ?? "Pas encore de brouillons : utilise preparer_dossier.";
   },
 });

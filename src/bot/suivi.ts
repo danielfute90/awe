@@ -6,6 +6,8 @@
 // =====================================================================
 import type { Bot } from "grammy";
 import { suivreOpportunite } from "../services/candidatures.js";
+import { preparerDossier, resumeVerification } from "../services/redaction.js";
+import { log } from "../logger.js";
 import type { AweContext } from "./contexte.js";
 
 export function enregistrerSuivi(bot: Bot<AweContext>) {
@@ -24,5 +26,25 @@ export function enregistrerSuivi(bot: Bot<AweContext>) {
         : "Pas de date limite connue : pas de rappel automatique.";
       await ctx.reply(`« ${candidature.titre} » ajoutée à tes candidatures. ${suite}\nDis-moi quand tu l'as envoyée, ou demande-moi de l'aide pour le dossier.`);
     }
+  });
+
+  // « Préparer le dossier » (sous l'analyse) : rédaction + vérification, puis PDF.
+  bot.callbackQuery(/^dossier:preparer:(\d+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery({ text: "C'est parti." });
+    await ctx.editMessageReplyMarkup().catch(() => {});
+    await ctx.reply("Je prépare les brouillons (lettre, réponses au formulaire) puis je vérifie tout. Compte une à deux minutes.");
+    const userId = ctx.utilisateur.id;
+    // En arrière-plan : Telegram n'attend pas plus de quelques secondes la fin d'un clic.
+    void preparerDossier(userId, Number(ctx.match[1]))
+      .then(async (r) => {
+        if (!r) return ctx.reply("Candidature introuvable.");
+        await ctx.reply(
+          `Brouillons prêts : je t'envoie le PDF.\n${r.brouillon.a_completer.length ? `Il te reste ${r.brouillon.a_completer.length} information(s) à compléter.\n` : ""}${resumeVerification(r.verification)}`,
+        );
+      })
+      .catch(async (err) => {
+        log.error({ err, userId }, "Préparation du dossier impossible");
+        await ctx.reply("Je n'ai pas pu préparer le dossier. Réessaie dans un moment.").catch(() => {});
+      });
   });
 }
