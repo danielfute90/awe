@@ -1,5 +1,6 @@
-// Commandes du bot (/start, /aide, /liste, /web, /voix, /connecter_gmail, /deconnecter_gmail).
-import type { Bot } from "grammy";
+// Commandes du bot (/start, /aide, /liste, /opportunites, /web, /voix, /connecter_gmail, /deconnecter_gmail).
+import { InlineKeyboard, type Bot } from "grammy";
+import { composerResume, momentLocal, opportunitesDuJour } from "../services/veille-matin.js";
 import { listeEnTexte, listerCourses } from "../services/courses.js";
 import { messageConnexion, messageDeconnexion } from "../services/gmail.js";
 import { creerLienWeb } from "../services/sessions.js";
@@ -21,6 +22,7 @@ export const TEXTE_AIDE = [
   "/voix - réponses vocales : /voix on ou /voix off",
   "/connecter_gmail - relier ta boîte Gmail",
   "/deconnecter_gmail - couper l'accès à Gmail",
+  "/opportunites - renvoyer le résumé des opportunités du jour",
   "/aide - afficher cette aide",
 ].join("\n");
 
@@ -35,6 +37,24 @@ export function enregistrerCommandes(bot: Bot<AweContext>) {
 
   bot.command("liste", async (ctx) => {
     await ctx.reply(listeEnTexte(await listerCourses(ctx.utilisateur.id)));
+  });
+
+  // Renvoie le résumé du jour, comme celui de 7 h, avec les boutons « Suivre ».
+  bot.command("opportunites", async (ctx) => {
+    const { id, fuseau } = ctx.utilisateur;
+    const liste = await opportunitesDuJour(id, fuseau);
+    if (liste.length === 0) {
+      await ctx.reply("Aucune opportunité trouvée aujourd'hui pour l'instant (la veille tourne chaque matin à 7 h). Les jours précédents sont sur le site, page Opportunités : envoie /web.");
+      return;
+    }
+    for (const { texte, boutons } of composerResume(liste, momentLocal(fuseau).jour)) {
+      const clavier = new InlineKeyboard();
+      boutons.forEach((b, i) => {
+        clavier.text(b.texte, b.donnees);
+        if (i % 4 === 3) clavier.row();
+      });
+      await ctx.reply(texte, { link_preview_options: { is_disabled: true }, ...(boutons.length ? { reply_markup: clavier } : {}) });
+    }
   });
 
   bot.command("web", async (ctx) => {

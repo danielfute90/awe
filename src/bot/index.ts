@@ -133,6 +133,7 @@ export async function preparerBot(bot: Bot<AweContext>) {
     .setMyCommands([
       { command: "aide", description: "Ce qu'Awé sait faire" },
       { command: "liste", description: "Voir la liste de courses" },
+      { command: "opportunites", description: "Renvoyer les opportunités du jour" },
       { command: "web", description: "Lien de connexion à l'interface web" },
       { command: "voix", description: "Réponses vocales : on ou off" },
       { command: "connecter_gmail", description: "Relier ta boîte Gmail" },

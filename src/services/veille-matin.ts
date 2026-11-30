@@ -8,7 +8,8 @@
 // à 7 h, la veille est rattrapée dès qu'il redémarre.
 // Une veille déjà faite aujourd'hui (trace dans le journal) n'est jamais relancée.
 // =====================================================================
-import { and, eq, isNotNull, like } from "drizzle-orm";
+import { and, eq, gte, isNotNull, like } from "drizzle-orm";
+import { debutDeJournee } from "./temps.js";
 import { config } from "../config.js";
 import { agentLogs, db, opportunites, users } from "../db/index.js";
 import { log } from "../logger.js";
@@ -93,6 +94,15 @@ export function composerResume(liste: Opportunite[], jour: string): MessageResum
     messages.push(courant);
   }
   return messages;
+}
+
+/** Les opportunités trouvées aujourd'hui (jour local de l'utilisateur), pour /opportunites. */
+export async function opportunitesDuJour(userId: number, fuseau: string, maintenant = new Date()) {
+  return db
+    .select()
+    .from(opportunites)
+    .where(and(eq(opportunites.userId, userId), gte(opportunites.createdAt, debutDeJournee(fuseau, maintenant))))
+    .orderBy(opportunites.categorie, opportunites.id);
 }
 
 /** Envoie le résumé (opportunités pas encore présentées), puis les marque comme envoyées. */

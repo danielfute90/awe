@@ -16,7 +16,7 @@ delete process.env.ADMIN_TELEGRAM_ID;
 const { migrerDb, fermerDb } = await import("../src/db/index.js");
 const { assurerAdmin, modifierReglages } = await import("../src/services/users.js");
 const { utiliserFauxClaude, listerOpportunites } = await import("../src/services/opportunites.js");
-const { lancerVeillesDuMatin, momentLocal, composerResume } = await import("../src/services/veille-matin.js");
+const { lancerVeillesDuMatin, momentLocal, composerResume, opportunitesDuJour } = await import("../src/services/veille-matin.js");
 const { ecouter } = await import("../src/services/events.js");
 type Message = import("@anthropic-ai/sdk").default.Message;
 
@@ -101,6 +101,10 @@ test("à 7 h passées : la veille tourne, le résumé part sur Telegram, une seu
   assert.match(boutons[0], /^opp:suivre:\d+$/);
   // Les opportunités présentées sont marquées comme envoyées.
   assert.ok((await listerOpportunites(moiId)).every((o) => o.envoyee));
+  // /opportunites : les offres trouvées aujourd'hui peuvent être renvoyées, même déjà envoyées.
+  assert.equal((await opportunitesDuJour(moiId, "Africa/Porto-Novo")).length, 1);
+  // Le lendemain, la liste du jour repart de zéro.
+  assert.equal((await opportunitesDuJour(moiId, "Africa/Porto-Novo", new Date(Date.now() + 86_400_000))).length, 0);
 });
 
 test("résumé vide : un message court, pour savoir que la veille a bien tourné", () => {
