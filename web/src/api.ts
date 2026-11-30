@@ -87,6 +87,19 @@ export type Candidature = {
   statut: StatutCandidature;
   updatedAt: string;
   historique: { id: number; texte: string; createdAt: string }[];
+  analyse: Analyse | null;
+  analyseLe: string | null;
+};
+export type Analyse = {
+  resume_offre: string;
+  date_limite: string | null;
+  documents_lus: { titre: string; lien: string }[];
+  criteres: { critere: string; evaluation: "rempli" | "partiel" | "manquant" | "a_confirmer"; preuve: string | null }[];
+  documents_exiges: { document: string; dans_le_cv: "oui" | "non" | "a_fournir" }[];
+  questions_formulaire: string[];
+  manques: string[];
+  strategie: string[];
+  points_vigilance: string[];
 };
 export type Chiffres = { detectees: number; aTraiter: number; envoyees: number; enAttente: number; acceptees: number; refusees: number };
 export type Demande = { id: number; outil: string; apercu: string; avertissement: string | null; expiresAt: string };

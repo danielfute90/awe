@@ -9,7 +9,8 @@
 //     ou abandonnée (inutile de rappeler une date limite déjà réglée).
 // =====================================================================
 import { and, count, desc, eq, inArray } from "drizzle-orm";
-import { candidatureHistorique, candidatures, db, opportunites, reminders, STATUTS_CANDIDATURE } from "../db/index.js";
+import { analyses, candidatureHistorique, candidatures, db, opportunites, reminders, STATUTS_CANDIDATURE } from "../db/index.js";
+import { lancerAnalyseAuto } from "./analyse.js";
 import { emettre } from "./events.js";
 import { nettoyerLien } from "./opportunites.js";
 import { creerRappel } from "./rappels.js";
@@ -88,6 +89,7 @@ export async function suivreOpportunite(userId: number, opportuniteId: number, f
   await noter(c.id, "Ajoutée au suivi.");
   const rappels = await programmerRappels(c, fuseau);
   emettre(userId, { type: "candidatures" });
+  lancerAnalyseAuto(userId, c.id, c.titre); // étage C : analyse du dossier en arrière-plan, résultat sur Telegram
   return { candidature: c, nouvelle: true, rappels };
 }
 
@@ -105,6 +107,7 @@ export async function ajouterCandidatureLibre(
   await noter(c.id, "Ajoutée au suivi (trouvée hors de la veille).");
   const rappels = await programmerRappels(c, fuseau);
   emettre(userId, { type: "candidatures" });
+  lancerAnalyseAuto(userId, c.id, c.titre);
   return { candidature: c, rappels };
 }
 
@@ -141,7 +144,16 @@ export async function listerCandidatures(userId: number) {
   const historique = ids.length
     ? await db.select().from(candidatureHistorique).where(inArray(candidatureHistorique.candidatureId, ids)).orderBy(desc(candidatureHistorique.createdAt), desc(candidatureHistorique.id))
     : [];
-  return liste.map((c) => ({ ...c, historique: historique.filter((h) => h.candidatureId === c.id) }));
+  const lesAnalyses = ids.length ? await db.select().from(analyses).where(inArray(analyses.candidatureId, ids)) : [];
+  return liste.map((c) => {
+    const a = lesAnalyses.find((x) => x.candidatureId === c.id);
+    return {
+      ...c,
+      historique: historique.filter((h) => h.candidatureId === c.id),
+      analyse: a ? (JSON.parse(a.contenu) as unknown) : null,
+      analyseLe: a?.createdAt ?? null,
+    };
+  });
 }
 
 /** Les chiffres du tableau de bord. */

@@ -2,6 +2,7 @@
 // (statut, date limite, historique, notes). Synchronisé en direct avec Telegram.
 import { useState, type FormEvent } from "react";
 import { api, type Candidature, type Chiffres, type StatutCandidature } from "../api";
+import { BlocAnalyse } from "../composants/BlocAnalyse";
 import { Bouton, Carte, Etiquette, Pastille, Titre, Vide, formaterDate } from "../composants/ui";
 import { useAwe, useDonnees } from "../contexte";
 import { dateFr, joursAvant } from "./Opportunites";
@@ -27,6 +28,8 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
   const { moi, notifier } = useAwe();
   const [note, setNote] = useState("");
   const [ouvert, setOuvert] = useState(false);
+  const [analyseOuverte, setAnalyseOuverte] = useState(false);
+  const [analyseEnCours, setAnalyseEnCours] = useState(false);
   const jours = c.dateLimite ? joursAvant(c.dateLimite) : null;
 
   const modifier = async (corps: { statut?: StatutCandidature; note?: string }) => {
@@ -35,6 +38,19 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
       await apres();
     } catch (err) {
       notifier(err instanceof Error ? err.message : "Erreur");
+    }
+  };
+
+  const analyser = async () => {
+    setAnalyseEnCours(true);
+    try {
+      await api(`/api/candidatures/${c.id}/analyser`, { methode: "POST" });
+      await apres();
+      setAnalyseOuverte(true);
+    } catch (err) {
+      notifier(err instanceof Error ? err.message : "Erreur");
+    } finally {
+      setAnalyseEnCours(false);
     }
   };
 
@@ -90,6 +106,20 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {c.analyse && (
+              <button onClick={() => setAnalyseOuverte(!analyseOuverte)} aria-expanded={analyseOuverte} className="text-sm font-semibold underline">
+                {analyseOuverte ? "Masquer l'analyse du dossier" : "Voir l'analyse du dossier"}
+              </button>
+            )}
+            <Bouton variante="discret" onClick={analyser} disabled={analyseEnCours} className="!py-2 text-sm">
+              {analyseEnCours ? "Analyse en cours (1 à 2 min)..." : c.analyse ? "Refaire l'analyse" : "Analyser le dossier"}
+            </Bouton>
+          </div>
+          {c.analyse && analyseOuverte && <BlocAnalyse a={c.analyse} />}
         </div>
 
         <form onSubmit={ajouterNote} className="mt-3 flex gap-2">

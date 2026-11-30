@@ -1,6 +1,7 @@
 // Réglages : prénom, profil, réponse vocale, fuseau horaire, effacer mes données, déconnexion.
 import { useMemo, useState, type FormEvent } from "react";
 import { api } from "../api";
+import { CarteCv } from "../composants/CarteCv";
 import { Bouton, Carte, Etiquette, Titre } from "../composants/ui";
 import { useAwe } from "../contexte";
 
@@ -105,6 +106,8 @@ export function PageReglages() {
           </div>
         </form>
       </Carte>
+
+      <CarteCv />
 
       <Carte className="mt-6">
         <Etiquette>Budget du jour</Etiquette>

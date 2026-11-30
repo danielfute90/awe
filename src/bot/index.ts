@@ -13,6 +13,7 @@ import type { AweContext } from "./contexte.js";
 import { commandesAdmin } from "./admin.js";
 import { identification, limiteDebit } from "./identification.js";
 import { enregistrerTexte } from "./texte.js";
+import { enregistrerCv } from "./cv.js";
 import { enregistrerSuivi } from "./suivi.js";
 import { enregistrerValidations } from "./validations.js";
 import { enregistrerVocal } from "./vocal.js";
@@ -53,6 +54,7 @@ export function creerBot(token: string) {
   enregistrerCommandes(bot);
   enregistrerValidations(bot);
   enregistrerSuivi(bot);
+  enregistrerCv(bot);
   enregistrerVocal(bot);
   enregistrerTexte(bot);
 

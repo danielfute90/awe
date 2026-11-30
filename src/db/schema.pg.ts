@@ -33,6 +33,9 @@ export const users = pgTable("users", {
   fuseau: text("fuseau").notNull().default("Europe/Paris"),
   // Le profil en quelques lignes (études, compétences, ce qu'il cherche) : sert à trier les opportunités.
   profil: text("profil"),
+  // Le CV transcrit fidèlement en texte (étage C) : seule source de vérité sur le parcours de l'utilisateur.
+  cvTexte: text("cv_texte"),
+  cvMisAJour: dateHeure("cv_mis_a_jour"),
   createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
 });
 
@@ -199,5 +202,17 @@ export const candidatureHistorique = pgTable("candidature_historique", {
   id: serial("id").primaryKey(),
   candidatureId: integer("candidature_id").notNull().references(() => candidatures.id, { onDelete: "cascade" }),
   texte: text("texte").notNull(),
+  createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
+});
+
+// Analyse d'un dossier (étage C) : critères, documents exigés, comparaison avec le CV, stratégie.
+// Une seule analyse par candidature (refaire l'analyse la remplace). Contenu au format JSON.
+export const analyses = pgTable("analyses", {
+  id: serial("id").primaryKey(),
+  candidatureId: integer("candidature_id")
+    .notNull()
+    .unique()
+    .references(() => candidatures.id, { onDelete: "cascade" }),
+  contenu: text("contenu").notNull(),
   createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
 });

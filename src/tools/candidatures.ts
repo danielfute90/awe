@@ -10,6 +10,7 @@ import {
   statistiques,
   suivreOpportunite,
 } from "../services/candidatures.js";
+import { analyseDe, analyserCandidature } from "../services/analyse.js";
 import { listerOpportunites } from "../services/opportunites.js";
 import { definirOutil } from "./definir.js";
 
@@ -89,5 +90,27 @@ export const mettreAJourCandidatureOutil = definirOutil({
     const c = await mettreAJourCandidature(ctx.utilisateur.id, candidature_id, { statut, note });
     if (!c) return "REFUSÉ : candidature introuvable. Vérifie l'id avec voir_candidatures.";
     return { id: c.id, titre: c.titre, statut: LIBELLES_STATUT[c.statut] };
+  },
+});
+
+export const analyserCandidatureOutil = definirOutil({
+  nom: "analyser_candidature",
+  description:
+    "Analyse (ou réanalyse) le dossier d'une candidature : ouvre l'offre et ses TDR, extrait critères, documents exigés et questions, compare au CV, liste les manques et propose une stratégie. Prend une à deux minutes. Les résultats viennent uniquement de l'offre et du CV : présente-les tels quels, sans rien ajouter.",
+  parametres: z.object({ candidature_id: z.number().int().positive() }),
+  executer: async ({ candidature_id }, ctx) => {
+    const a = await analyserCandidature(ctx.utilisateur.id, candidature_id);
+    return a ?? "REFUSÉ : candidature introuvable. Vérifie l'id avec voir_candidatures.";
+  },
+});
+
+export const voirAnalyse = definirOutil({
+  nom: "voir_analyse",
+  description: "Affiche l'analyse déjà faite d'une candidature (critères, manques, stratégie), sans la refaire.",
+  parametres: z.object({ candidature_id: z.number().int().positive() }),
+  executer: async ({ candidature_id }, ctx) => {
+    const [c] = (await listerCandidatures(ctx.utilisateur.id)).filter((x) => x.id === candidature_id);
+    if (!c) return "REFUSÉ : candidature introuvable.";
+    return (await analyseDe(c.id)) ?? "Pas encore d'analyse pour cette candidature : utilise analyser_candidature.";
   },
 });

@@ -17,6 +17,8 @@ import { compteGmail, gmailConfigure, messageDeconnexion } from "../services/gma
 import { pageMessages } from "../services/messages.js";
 import { listerCandidatures, mettreAJourCandidature, statistiques, suivreOpportunite } from "../services/candidatures.js";
 import { listerOpportunites } from "../services/opportunites.js";
+import { analyserCandidature } from "../services/analyse.js";
+import { ErreurCv, enregistrerCvPdf, supprimerCv } from "../services/cv.js";
 import { STATUTS_CANDIDATURE } from "../db/index.js";
 import { fuseauValide } from "../services/temps.js";
 import { modifierReglages } from "../services/users.js";
@@ -170,6 +172,38 @@ export async function routesWeb(app: FastifyInstance) {
     if (!p || !corps) return;
     const c = await mettreAJourCandidature(req.utilisateur.id, p.id, corps);
     return c ?? reply.code(404).send({ erreur: "candidature introuvable" });
+  });
+
+  app.post("/api/candidatures/:id/analyser", async (req, reply) => {
+    const p = verifier(idParam, req.params, reply);
+    if (!p) return;
+    try {
+      const a = await analyserCandidature(req.utilisateur.id, p.id);
+      return a ?? reply.code(404).send({ erreur: "candidature introuvable" });
+    } catch (err) {
+      req.log.error({ err }, "analyse impossible");
+      return reply.code(502).send({ erreur: "L'analyse n'a pas abouti. Réessaie dans un moment." });
+    }
+  });
+
+  // --- CV (étage C) : le PDF arrive en base64 ; seul le texte transcrit est gardé.
+  app.get("/api/cv", async (req) => ({ texte: req.utilisateur.cvTexte, misAJour: req.utilisateur.cvMisAJour }));
+
+  app.post("/api/cv", { bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
+    const corps = verifier(z.object({ pdf: z.string().min(10) }), req.body, reply);
+    if (!corps) return;
+    try {
+      const texte = await enregistrerCvPdf(req.utilisateur.id, Buffer.from(corps.pdf, "base64"));
+      return { texte };
+    } catch (err) {
+      if (err instanceof ErreurCv) return reply.code(400).send({ erreur: err.message });
+      throw err;
+    }
+  });
+
+  app.delete("/api/cv", async (req) => {
+    await supprimerCv(req.utilisateur.id);
+    return { ok: true };
   });
 
   // --- Validations -------------------------------------------------------------

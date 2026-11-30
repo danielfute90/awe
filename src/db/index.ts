@@ -60,6 +60,7 @@ export const {
   opportunites,
   candidatures,
   candidatureHistorique,
+  analyses,
 } = schema;
 export { ROLES, STATUTS_CANDIDATURE } from "./schema.sqlite.js";
 

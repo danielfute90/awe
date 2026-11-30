@@ -50,6 +50,13 @@
       "when": 1796035939725,
       "tag": "0006_ancient_proudstar",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796036518044,
+      "tag": "0007_shiny_grandmaster",
+      "breakpoints": true
     }
   ]
 }

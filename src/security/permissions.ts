@@ -31,6 +31,8 @@ export const PERMISSIONS: Record<string, Niveau> = {
   ajouter_candidature: "auto",
   voir_candidatures: "auto",
   mettre_a_jour_candidature: "auto",
+  analyser_candidature: "auto",
+  voir_analyse: "auto",
   // Envois : validation humaine obligatoire
   envoyer_email: "approval",
   envoyer_liste_par_email: "approval",
