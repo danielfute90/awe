@@ -19,6 +19,7 @@ import { config } from "../config.js";
 import { log } from "../logger.js";
 import { budgetDepasse, MAX_TOURS, tokensUtilisesAujourdhui } from "../security/limits.js";
 import { verifierBudget } from "../services/alertes.js";
+import { entretienEnCours, repondreEntretien } from "../services/entretien.js";
 import { emettre } from "../services/events.js";
 import { journaliser } from "../services/journal.js";
 import { enregistrerMessage, memoireConversation, oublierMessage, type Source } from "../services/messages.js";
@@ -41,6 +42,25 @@ const avecRepli = (modele: string) => /^claude-(opus-5|fable-5|sonnet-5-5)/.test
 export async function handleUserMessage(userId: number, texte: string, source: Source): Promise<string> {
   const utilisateur = await trouverParId(userId);
   if (!utilisateur) throw new Error(`Utilisateur ${userId} introuvable`);
+
+  // Simulation d'entretien en cours (étage E) : le message est une RÉPONSE d'entretien.
+  // Échanges visibles dans la conversation, mais hors de la mémoire de Claude (horsMemoire).
+  const entretien = config.DEMO ? null : await entretienEnCours(userId);
+  if (entretien) {
+    await enregistrerMessage(userId, source, "user", texte, true);
+    emettre(userId, { type: "etat", etat: "reflechit" });
+    let reponseEntretien: string;
+    try {
+      reponseEntretien = await repondreEntretien(entretien, texte);
+    } catch (err) {
+      log.error({ err, userId }, "Erreur pendant la simulation d'entretien");
+      reponseEntretien = "Je n'ai pas pu évaluer ta réponse. Renvoie-la, ou écris « stop » pour arrêter la simulation.";
+    } finally {
+      emettre(userId, { type: "etat", etat: "dispo" });
+    }
+    await enregistrerMessage(userId, source, "assistant", reponseEntretien, true);
+    return reponseEntretien;
+  }
 
   const question = await enregistrerMessage(userId, source, "user", texte);
   emettre(userId, { type: "etat", etat: "reflechit" });

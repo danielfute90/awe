@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { api, type Candidature, type Chiffres, type StatutCandidature } from "../api";
 import { BlocAnalyse } from "../composants/BlocAnalyse";
+import { naviguer } from "../App";
 import { BlocDossier } from "../composants/BlocDossier";
 import { Bouton, Carte, Etiquette, Pastille, Titre, Vide, formaterDate } from "../composants/ui";
 import { useAwe, useDonnees } from "../contexte";
@@ -34,6 +35,7 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
   const [dossierOuvert, setDossierOuvert] = useState(false);
   const [dossierEnCours, setDossierEnCours] = useState(false);
   const [infos, setInfos] = useState("");
+  const [entretienEnCours, setEntretienEnCours] = useState(false);
   const jours = c.dateLimite ? joursAvant(c.dateLimite) : null;
 
   const modifier = async (corps: { statut?: StatutCandidature; note?: string }) => {
@@ -69,6 +71,18 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
       notifier(err instanceof Error ? err.message : "Erreur");
     } finally {
       setDossierEnCours(false);
+    }
+  };
+
+  // La simulation se déroule dans la Conversation : on la prépare, puis on y va.
+  const simuler = async () => {
+    setEntretienEnCours(true);
+    try {
+      await api(`/api/candidatures/${c.id}/entretien`, { methode: "POST" });
+      naviguer("/");
+    } catch (err) {
+      notifier(err instanceof Error ? err.message : "Erreur");
+      setEntretienEnCours(false);
     }
   };
 
@@ -162,6 +176,17 @@ function Dossier({ c, numero, apres }: { c: Candidature; numero: number; apres: 
               className="mt-2 w-full rounded-2xl border border-encre/15 bg-white px-4 py-2 text-sm outline-none focus:border-encre"
             />
             {c.dossier && dossierOuvert && <BlocDossier d={c.dossier} />}
+          </div>
+        )}
+
+        {(c.statut === "a_preparer" || c.statut === "envoyee") && (
+          <div className="mt-4">
+            <Bouton variante="discret" onClick={simuler} disabled={entretienEnCours} className="!py-2 text-sm">
+              {entretienEnCours ? "Préparation de l'entretien (1 min)..." : "Simuler l'entretien"}
+            </Bouton>
+            <p className="mt-1 text-xs text-gris">
+              Awé cherche les questions de cet organisme puis te fait passer l'entretien dans la Conversation. Écris « stop » pour finir.
+            </p>
           </div>
         )}
 

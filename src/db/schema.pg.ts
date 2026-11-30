@@ -230,3 +230,21 @@ export const brouillons = pgTable("brouillons", {
   documentId: integer("document_id"), // le PDF des brouillons (table documents)
   createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
 });
+
+// Simulations d'entretien (étage E). Tant qu'une simulation est « en_cours », les messages
+// de l'utilisateur sont traités comme des réponses d'entretien (et non comme des demandes à Awé).
+export const entretiens = pgTable(
+  "entretiens",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    candidatureId: integer("candidature_id").references(() => candidatures.id, { onDelete: "cascade" }),
+    statut: text("statut", { enum: ["en_cours", "termine"] }).notNull().default("en_cours"),
+    preparation: text("preparation").notNull(), // JSON : compétences évaluées, questions, sources
+    echanges: text("echanges").notNull().default("[]"), // JSON : question, réponse, évaluation
+    bilan: text("bilan"), // JSON : note globale, points solides, à travailler, plan
+    createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
+    updatedAt: dateHeure("updated_at").notNull().$defaultFn(maintenant),
+  },
+  (t) => [index("entretiens_user_idx").on(t.userId, t.statut)],
+);

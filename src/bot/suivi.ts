@@ -7,6 +7,9 @@
 import type { Bot } from "grammy";
 import { suivreOpportunite } from "../services/candidatures.js";
 import { preparerDossier, resumeVerification } from "../services/redaction.js";
+import { demarrerEntretien } from "../services/entretien.js";
+import { enregistrerMessage } from "../services/messages.js";
+import { InlineKeyboard } from "grammy";
 import { log } from "../logger.js";
 import type { AweContext } from "./contexte.js";
 
@@ -40,11 +43,30 @@ export function enregistrerSuivi(bot: Bot<AweContext>) {
         if (!r) return ctx.reply("Candidature introuvable.");
         await ctx.reply(
           `Brouillons prêts : je t'envoie le PDF.\n${r.brouillon.a_completer.length ? `Il te reste ${r.brouillon.a_completer.length} information(s) à compléter.\n` : ""}${resumeVerification(r.verification)}`,
+          { reply_markup: new InlineKeyboard().text("Simuler l'entretien", `entretien:lancer:${ctx.match[1]}`) },
         );
       })
       .catch(async (err) => {
         log.error({ err, userId }, "Préparation du dossier impossible");
         await ctx.reply("Je n'ai pas pu préparer le dossier. Réessaie dans un moment.").catch(() => {});
+      });
+  });
+
+  // « Simuler l'entretien » : préparation (recherche des anciennes questions), puis première question.
+  bot.callbackQuery(/^entretien:lancer:(\d+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery({ text: "Je prépare l'entretien." });
+    await ctx.editMessageReplyMarkup().catch(() => {});
+    await ctx.reply("Je cherche les questions que pose cet organisme et je prépare ton entretien. Une minute...");
+    const userId = ctx.utilisateur.id;
+    void demarrerEntretien(userId, Number(ctx.match[1]))
+      .then(async (ouverture) => {
+        if (!ouverture) return ctx.reply("Candidature introuvable.");
+        await enregistrerMessage(userId, "telegram", "assistant", ouverture, true);
+        await ctx.reply(ouverture);
+      })
+      .catch(async (err) => {
+        log.error({ err, userId }, "Préparation de l'entretien impossible");
+        await ctx.reply("Je n'ai pas pu préparer l'entretien. Réessaie dans un moment.").catch(() => {});
       });
   });
 }

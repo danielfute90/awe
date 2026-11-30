@@ -64,6 +64,13 @@
       "when": 1796037477100,
       "tag": "0008_stormy_doctor_spectrum",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796037801008,
+      "tag": "0009_curved_stardust",
+      "breakpoints": true
     }
   ]
 }

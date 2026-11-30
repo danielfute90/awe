@@ -11,6 +11,7 @@ import {
   suivreOpportunite,
 } from "../services/candidatures.js";
 import { analyseDe, analyserCandidature } from "../services/analyse.js";
+import { demarrerEntretien } from "../services/entretien.js";
 import { listerOpportunites } from "../services/opportunites.js";
 import { brouillonsDe, preparerDossier, resumeVerification } from "../services/redaction.js";
 import { definirOutil } from "./definir.js";
@@ -139,5 +140,16 @@ export const voirBrouillons = definirOutil({
     const [c] = (await listerCandidatures(ctx.utilisateur.id)).filter((x) => x.id === candidature_id);
     if (!c) return "REFUSÉ : candidature introuvable.";
     return (await brouillonsDe(c.id)) ?? "Pas encore de brouillons : utilise preparer_dossier.";
+  },
+});
+
+export const simulerEntretien = definirOutil({
+  nom: "simuler_entretien",
+  description:
+    "Prépare et lance une simulation d'entretien pour une candidature (recherche des anciennes questions de l'organisme, compétences évaluées, questions). Renvoie le message d'ouverture avec la première question : transmets-le TEL QUEL, sans rien ajouter. Ensuite, les messages de l'utilisateur seront ses réponses (« stop » pour finir).",
+  parametres: z.object({ candidature_id: z.number().int().positive() }),
+  executer: async ({ candidature_id }, ctx) => {
+    const ouverture = await demarrerEntretien(ctx.utilisateur.id, candidature_id);
+    return ouverture ?? "REFUSÉ : candidature introuvable. Vérifie l'id avec voir_candidatures.";
   },
 });

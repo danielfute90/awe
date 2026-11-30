@@ -19,6 +19,8 @@ import { listerCandidatures, mettreAJourCandidature, statistiques, suivreOpportu
 import { listerOpportunites } from "../services/opportunites.js";
 import { analyserCandidature } from "../services/analyse.js";
 import { preparerDossier } from "../services/redaction.js";
+import { demarrerEntretien } from "../services/entretien.js";
+import { enregistrerMessage } from "../services/messages.js";
 import { ErreurCv, enregistrerCvPdf, supprimerCv } from "../services/cv.js";
 import { STATUTS_CANDIDATURE } from "../db/index.js";
 import { fuseauValide } from "../services/temps.js";
@@ -197,6 +199,21 @@ export async function routesWeb(app: FastifyInstance) {
     } catch (err) {
       req.log.error({ err }, "préparation du dossier impossible");
       return reply.code(502).send({ erreur: "La préparation n'a pas abouti. Réessaie dans un moment." });
+    }
+  });
+
+  app.post("/api/candidatures/:id/entretien", async (req, reply) => {
+    const p = verifier(idParam, req.params, reply);
+    if (!p) return;
+    try {
+      const ouverture = await demarrerEntretien(req.utilisateur.id, p.id);
+      if (!ouverture) return reply.code(404).send({ erreur: "candidature introuvable" });
+      // La simulation continue dans la conversation (site ou Telegram) : on y pose la première question.
+      await enregistrerMessage(req.utilisateur.id, "web", "assistant", ouverture, true);
+      return { ok: true };
+    } catch (err) {
+      req.log.error({ err }, "préparation de l'entretien impossible");
+      return reply.code(502).send({ erreur: "La préparation de l'entretien n'a pas abouti. Réessaie dans un moment." });
     }
   });
 
