@@ -14,6 +14,7 @@ import { agentLogs, db, opportunites, users } from "../db/index.js";
 import { log } from "../logger.js";
 import { emettre } from "./events.js";
 import { enregistrerMessage } from "./messages.js";
+import { lireNewsletters, surveillanceHebdomadaire } from "./detection.js";
 import { CATEGORIES, opportunitesNonEnvoyees, veilleDuJour, veillePossible, type Categorie } from "./opportunites.js";
 
 export const HEURE_VEILLE = 7;
@@ -136,8 +137,13 @@ export async function lancerVeillesDuMatin(maintenant = new Date()) {
     log.info({ userId: u.id, jour }, "Veille du matin : démarrage");
     const veille = veilleDuJour(u, jour)
       .then(async ({ nouvelles, cout, erreurs }) => {
+        // Étage F : les newsletters et alertes Gmail du jour rejoignent le résumé.
+        const parEmail = await lireNewsletters(u.id, u.profil ?? "", jour);
         const envoyees = await envoyerResume(u.id, jour);
-        log.info({ userId: u.id, nouvelles: nouvelles.length, envoyees, cout, erreurs }, "Veille du matin : terminée");
+        log.info({ userId: u.id, nouvelles: nouvelles.length, parEmail: parEmail.length, envoyees, cout, erreurs }, "Veille du matin : terminée");
+        // Étage F : offres suivies et programmes récurrents, revérifiés une fois par semaine.
+        const surveillance = await surveillanceHebdomadaire(u, jour);
+        log.info({ userId: u.id, ...surveillance }, "Surveillance hebdomadaire : terminée");
       })
       .catch((err) => log.error({ err, userId: u.id }, "Veille du matin : échec"))
       .finally(() => enCours.delete(u.id));

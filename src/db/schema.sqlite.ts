@@ -194,6 +194,9 @@ export const candidatures = sqliteTable(
     statut: text("statut", { enum: STATUTS_CANDIDATURE }).notNull().default("a_preparer"),
     envoyeeLe: dateHeure("envoyee_le"),
     reponseLe: dateHeure("reponse_le"),
+    // Étage F : ce que la page de l'offre disait à la dernière vérification (JSON), et quand.
+    instantane: text("instantane"),
+    verifieeLe: dateHeure("verifiee_le"),
     createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
     updatedAt: dateHeure("updated_at").notNull().$defaultFn(maintenant),
   },
@@ -251,3 +254,16 @@ export const entretiens = sqliteTable(
   },
   (t) => [index("entretiens_user_idx").on(t.userId, t.statut)],
 );
+
+// Programmes surveillés (étage F) : ceux qui reviennent chaque année (ex. Tony Elumelu).
+// Awé vérifie chaque semaine si la prochaine édition est annoncée ou ouverte.
+export const programmesSuivis = sqliteTable("programmes_suivis", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  nom: text("nom").notNull(),
+  organisme: text("organisme"),
+  lien: text("lien"),
+  derniereInfo: text("derniere_info"), // JSON : statut de l'édition, dates, lien, à la dernière vérification
+  verifieLe: dateHeure("verifie_le"),
+  createdAt: dateHeure("created_at").notNull().$defaultFn(maintenant),
+});

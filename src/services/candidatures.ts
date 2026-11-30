@@ -128,6 +128,14 @@ export async function mettreAJourCandidature(userId: number, id: number, maj: { 
     await noter(id, `Statut : ${LIBELLES_STATUT[maj.statut]}.`);
     // Plus besoin de rappeler la date limite d'un dossier envoyé, abandonné ou terminé.
     if (maj.statut !== "a_preparer") await annulerRappels(id);
+    // Étage F : un programme raté cette année peut revenir l'an prochain.
+    if (maj.statut === "refusee" || maj.statut === "abandonnee") {
+      emettre(userId, {
+        type: "notification",
+        texte: `« ${c.titre} » : ${maj.statut === "refusee" ? "dommage pour cette fois" : "c'est noté"}. Si ce programme revient chaque année, je peux surveiller sa prochaine édition et te prévenir dès qu'elle est annoncée.`,
+        boutons: [{ texte: "Surveiller la prochaine édition", donnees: `prog:suivre:${id}` }],
+      });
+    }
   }
   const note = maj.note?.trim();
   if (note) await noter(id, note);

@@ -7,13 +7,13 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { config } from "../config.js";
-import { agentLogs, approvals, candidatures, db, documents, loginLinks, messages, opportunites, reminders, shoppingItems, users } from "../db/index.js";
+import { agentLogs, approvals, candidatures, db, documents, entretiens, loginLinks, messages, opportunites, programmesSuivis, reminders, shoppingItems, users } from "../db/index.js";
 import { emettre } from "./events.js";
 import { deconnecterGmail } from "./gmail.js";
 
 export async function effacerDonnees(userId: number) {
   await deconnecterGmail(userId).catch(() => {}); // prévient Google si possible
-  for (const table of [messages, shoppingItems, reminders, documents, approvals, agentLogs, loginLinks, candidatures, opportunites]) {
+  for (const table of [messages, shoppingItems, reminders, documents, approvals, agentLogs, loginLinks, entretiens, candidatures, opportunites, programmesSuivis]) {
     await db.delete(table).where(eq(table.userId, userId));
   }
   await db.update(users).set({ cvTexte: null, cvMisAJour: null }).where(eq(users.id, userId)); // le CV aussi

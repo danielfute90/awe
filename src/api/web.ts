@@ -20,6 +20,7 @@ import { listerOpportunites } from "../services/opportunites.js";
 import { analyserCandidature } from "../services/analyse.js";
 import { preparerDossier } from "../services/redaction.js";
 import { demarrerEntretien } from "../services/entretien.js";
+import { arreterProgramme, listerProgrammes, surveillerProgramme } from "../services/detection.js";
 import { enregistrerMessage } from "../services/messages.js";
 import { ErreurCv, enregistrerCvPdf, supprimerCv } from "../services/cv.js";
 import { STATUTS_CANDIDATURE } from "../db/index.js";
@@ -215,6 +216,25 @@ export async function routesWeb(app: FastifyInstance) {
       req.log.error({ err }, "préparation de l'entretien impossible");
       return reply.code(502).send({ erreur: "La préparation de l'entretien n'a pas abouti. Réessaie dans un moment." });
     }
+  });
+
+  // --- Programmes récurrents surveillés (étage F) ---------------------------------
+  app.get("/api/programmes", async (req) => listerProgrammes(req.utilisateur.id));
+
+  app.post("/api/programmes", async (req, reply) => {
+    const corps = verifier(
+      z.object({ nom: z.string().trim().min(3).max(200), organisme: z.string().trim().max(120).optional(), lien: z.string().trim().max(500).optional() }),
+      req.body,
+      reply,
+    );
+    if (!corps) return;
+    return surveillerProgramme(req.utilisateur.id, { nom: corps.nom, organisme: corps.organisme || null, lien: corps.lien || null });
+  });
+
+  app.delete("/api/programmes/:id", async (req, reply) => {
+    const p = verifier(idParam, req.params, reply);
+    if (!p) return;
+    return (await arreterProgramme(req.utilisateur.id, p.id)) ? { ok: true } : reply.code(404).send({ erreur: "programme introuvable" });
   });
 
   // --- CV (étage C) : le PDF arrive en base64 ; seul le texte transcrit est gardé.

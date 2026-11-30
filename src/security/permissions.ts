@@ -36,6 +36,9 @@ export const PERMISSIONS: Record<string, Niveau> = {
   preparer_dossier: "auto", // rédige des brouillons, n'envoie rien à l'extérieur
   voir_brouillons: "auto",
   simuler_entretien: "auto",
+  surveiller_programme: "auto",
+  voir_programmes: "auto",
+  arreter_programme: "auto",
   // Envois : validation humaine obligatoire
   envoyer_email: "approval",
   envoyer_liste_par_email: "approval",

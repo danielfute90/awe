@@ -8,6 +8,7 @@ import type { Bot } from "grammy";
 import { suivreOpportunite } from "../services/candidatures.js";
 import { preparerDossier, resumeVerification } from "../services/redaction.js";
 import { demarrerEntretien } from "../services/entretien.js";
+import { surveillerDepuisCandidature } from "../services/detection.js";
 import { enregistrerMessage } from "../services/messages.js";
 import { InlineKeyboard } from "grammy";
 import { log } from "../logger.js";
@@ -68,5 +69,13 @@ export function enregistrerSuivi(bot: Bot<AweContext>) {
         log.error({ err, userId }, "Préparation de l'entretien impossible");
         await ctx.reply("Je n'ai pas pu préparer l'entretien. Réessaie dans un moment.").catch(() => {});
       });
+  });
+
+  // « Surveiller la prochaine édition » (candidature refusée ou abandonnée).
+  bot.callbackQuery(/^prog:suivre:(\d+)$/, async (ctx) => {
+    await ctx.editMessageReplyMarkup().catch(() => {});
+    const programme = await surveillerDepuisCandidature(ctx.utilisateur.id, Number(ctx.match[1]));
+    await ctx.answerCallbackQuery({ text: programme ? "Surveillance activée." : "Candidature introuvable." });
+    if (programme) await ctx.reply(`Je surveille « ${programme.nom} » : chaque semaine, je vérifie si la prochaine édition est annoncée ou ouverte, et je te préviens.`);
   });
 }

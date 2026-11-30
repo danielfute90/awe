@@ -5,6 +5,7 @@ import { api, type Candidature, type Chiffres, type StatutCandidature } from "..
 import { BlocAnalyse } from "../composants/BlocAnalyse";
 import { naviguer } from "../App";
 import { BlocDossier } from "../composants/BlocDossier";
+import { CarteProgrammes } from "../composants/CarteProgrammes";
 import { Bouton, Carte, Etiquette, Pastille, Titre, Vide, formaterDate } from "../composants/ui";
 import { useAwe, useDonnees } from "../contexte";
 import { dateFr, joursAvant } from "./Opportunites";
@@ -276,6 +277,7 @@ export function PageCandidatures() {
           </ol>
         </>
       )}
+      <CarteProgrammes />
     </>
   );
 }

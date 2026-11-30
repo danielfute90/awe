@@ -12,6 +12,7 @@ import {
 } from "../services/candidatures.js";
 import { analyseDe, analyserCandidature } from "../services/analyse.js";
 import { demarrerEntretien } from "../services/entretien.js";
+import { arreterProgramme, listerProgrammes, surveillerProgramme } from "../services/detection.js";
 import { listerOpportunites } from "../services/opportunites.js";
 import { brouillonsDe, preparerDossier, resumeVerification } from "../services/redaction.js";
 import { definirOutil } from "./definir.js";
@@ -152,4 +153,35 @@ export const simulerEntretien = definirOutil({
     const ouverture = await demarrerEntretien(ctx.utilisateur.id, candidature_id);
     return ouverture ?? "REFUSÉ : candidature introuvable. Vérifie l'id avec voir_candidatures.";
   },
+});
+
+export const surveillerProgrammeOutil = definirOutil({
+  nom: "surveiller_programme",
+  description:
+    "Surveille un programme qui revient chaque année (ex. Tony Elumelu Foundation Entrepreneurship Programme) : chaque semaine, Awé vérifie si la prochaine édition est annoncée ou ouverte et prévient l'utilisateur.",
+  parametres: z.object({
+    nom: z.string().min(3).max(200),
+    organisme: z.string().max(120).nullable(),
+    lien: z.string().max(500).nullable().describe("Page officielle si l'utilisateur la donne, sinon null"),
+  }),
+  executer: async (args, ctx) => {
+    const p = await surveillerProgramme(ctx.utilisateur.id, args);
+    return { id: p.id, nom: p.nom, verification: "chaque semaine, après la veille du matin" };
+  },
+});
+
+export const voirProgrammes = definirOutil({
+  nom: "voir_programmes",
+  description: "Liste les programmes récurrents surveillés et le dernier état connu de leur prochaine édition.",
+  parametres: z.object({}),
+  executer: async (_args, ctx) =>
+    (await listerProgrammes(ctx.utilisateur.id)).map((p) => ({ id: p.id, nom: p.nom, organisme: p.organisme, prochaineEdition: p.derniereInfo })),
+});
+
+export const arreterProgrammeOutil = definirOutil({
+  nom: "arreter_programme",
+  description: "Arrête la surveillance d'un programme récurrent (id donné par voir_programmes).",
+  parametres: z.object({ programme_id: z.number().int().positive() }),
+  executer: async ({ programme_id }, ctx) =>
+    (await arreterProgramme(ctx.utilisateur.id, programme_id)) ? { arrete: true } : "REFUSÉ : programme introuvable.",
 });
