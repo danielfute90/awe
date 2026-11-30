@@ -200,7 +200,8 @@ export async function enregistrerTrouvailles(userId: number, categorie: Categori
         dateOuverture,
         dateLimite,
         avantage: texte(t.avantage),
-        conditions: texte(t.conditions),
+        // Choix de l'utilisateur : on garde les offres sans précision sur le Bénin, mais on le signale.
+        conditions: t.benin_eligible === "inconnu" ? [texte(t.conditions), "Éligibilité du Bénin non indiquée."].filter(Boolean).join(" ") : texte(t.conditions),
         resume: t.resume.trim(),
       })
       .onConflictDoNothing() // lien déjà connu : on l'ignore
@@ -216,6 +217,9 @@ let creer: Createur | null = null;
 export function utiliserFauxClaude(faux: Createur | null) {
   creer = faux;
 }
+
+/** La veille peut-elle tourner ? (clé Claude présente, ou faux Claude des tests) */
+export const veillePossible = () => Boolean(config.ANTHROPIC_API_KEY || creer);
 
 /** Une recherche pour une catégorie : renvoie les trouvailles et ce que ça a coûté. */
 async function chercherCategorie(profil: string, categorie: Categorie, aujourdhui: string) {
@@ -266,10 +270,13 @@ async function chercherCategorie(profil: string, categorie: Categorie, aujourdhu
  * La veille complète pour un utilisateur : toutes les catégories, puis rangement en base.
  * Renvoie les nouvelles opportunités et le coût estimé (en dollars).
  */
-export async function veilleDuJour(utilisateur: { id: number; profil: string | null; fuseau: string }) {
+export async function veilleDuJour(
+  utilisateur: { id: number; profil: string | null; fuseau: string },
+  // Le jour local de l'utilisateur (AAAA-MM-JJ) : sert aussi de trace « veille faite » dans le journal.
+  aujourdhui = new Intl.DateTimeFormat("fr-CA", { timeZone: utilisateur.fuseau }).format(new Date()),
+) {
   if (!utilisateur.profil) throw new Error("Pas de profil : remplis-le dans Réglages avant de lancer la veille.");
   if (!config.ANTHROPIC_API_KEY && !creer) throw new Error("ANTHROPIC_API_KEY manquante.");
-  const aujourdhui = new Intl.DateTimeFormat("fr-CA", { timeZone: utilisateur.fuseau }).format(new Date());
 
   const nouvelles: (typeof opportunites.$inferSelect)[] = [];
   const erreurs: string[] = [];

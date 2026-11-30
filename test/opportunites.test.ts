@@ -88,11 +88,18 @@ test("la veille interroge chaque catégorie, garde le valable et calcule le coû
   assert.ok(Math.abs(cout - n * ((10_000 * 0.1 + 500 * 0.5) / 1_000_000 + 0.01)) < 1e-9);
 });
 
+test("une offre sans précision sur le Bénin est gardée, avec la mention", async () => {
+  fauxClaude([offre("Programme sans pays précisé", "https://exemple.org/sans-pays", "2099-01-01", "inconnu")]);
+  const { nouvelles } = await veilleDuJour(moi);
+  assert.equal(nouvelles.length, 1);
+  assert.match(nouvelles[0].conditions ?? "", /Éligibilité du Bénin non indiquée\.$/);
+});
+
 test("le lendemain, une offre déjà vue n'est pas proposée à nouveau", async () => {
   fauxClaude([offre("Stage data science", "https://exemple.org/stage/"), offre("Hackathon IA", "https://exemple.org/hackathon")]);
   const { nouvelles } = await veilleDuJour(moi);
   assert.deepEqual(nouvelles.map((o) => o.titre), ["Hackathon IA"]);
-  assert.equal((await listerOpportunites(moi.id)).length, 2);
+  assert.equal((await listerOpportunites(moi.id)).length, 3);
 });
 
 test("sans profil, la veille refuse de partir (et ne dépense rien)", async () => {

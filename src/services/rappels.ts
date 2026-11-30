@@ -9,6 +9,7 @@ import { log } from "../logger.js";
 import { expirerDemandes } from "./approbations.js";
 import { emettre } from "./events.js";
 import { enregistrerMessage } from "./messages.js";
+import { lancerVeillesDuMatin } from "./veille-matin.js";
 
 export async function creerRappel(userId: number, texte: string, dueAt: Date) {
   const [rappel] = await db.insert(reminders).values({ userId, texte, dueAt }).returning();
@@ -58,13 +59,14 @@ export async function envoyerRappelsEchus(maintenant = new Date()) {
 }
 
 /**
- * Tâche de chaque minute : envoie les rappels échus, et fait expirer les
- * demandes de validation trop vieilles. Renvoie une fonction d'arrêt.
+ * Tâche de chaque minute : envoie les rappels échus, fait expirer les
+ * demandes de validation trop vieilles, et lance la veille du matin (à partir de 7 h). Renvoie une fonction d'arrêt.
  */
 export function demarrerRappels() {
   const verifier = async () => {
     await envoyerRappelsEchus().catch((err) => log.error({ err }, "Erreur pendant l'envoi des rappels"));
     await expirerDemandes().catch((err) => log.error({ err }, "Erreur pendant l'expiration des demandes"));
+    await lancerVeillesDuMatin().catch((err) => log.error({ err }, "Erreur pendant la veille du matin"));
   };
   void verifier(); // une première fois tout de suite (rappels manqués pendant un arrêt)
   const minuteur = setInterval(verifier, 60_000);
