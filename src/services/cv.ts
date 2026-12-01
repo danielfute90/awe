@@ -26,6 +26,57 @@ export const appelerClaude: Createur = (params) =>
   faux ? faux(params) : new Anthropic({ apiKey: config.ANTHROPIC_API_KEY }).messages.create(params);
 export const claudeDisponible = () => Boolean(config.ANTHROPIC_API_KEY || faux);
 
+/**
+ * Demande à Claude de rendre son résultat via UN outil précis (ex. rendre_brouillons),
+ * et insiste si besoin, au lieu d'abandonner au premier raté :
+ *   - réponse coupée (max_tokens, souvent à cause de la réflexion) → on recommence avec moins de réflexion ;
+ *   - réponse en texte sans appel de l'outil → on lui demande de l'appeler ;
+ *   - format invalide → on lui renvoie l'erreur pour qu'il corrige.
+ * Lève une erreur au message clair si rien n'aboutit après 3 essais.
+ */
+export async function demanderOutil<T>(
+  params: Anthropic.MessageCreateParamsNonStreaming,
+  nom: string,
+  schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false; error: { issues: { message: string; path: PropertyKey[] }[] } } },
+) {
+  const messages = [...params.messages];
+  let reglages: Partial<Anthropic.MessageCreateParamsNonStreaming> = {};
+  const usage = { tokensIn: 0, tokensOut: 0 };
+  let dernierArret = "inconnu";
+  for (let essai = 1; essai <= 3; essai++) {
+    const retour = await appelerClaude({ ...params, ...reglages, messages });
+    usage.tokensIn += retour.usage.input_tokens + (retour.usage.cache_read_input_tokens ?? 0) + (retour.usage.cache_creation_input_tokens ?? 0);
+    usage.tokensOut += retour.usage.output_tokens;
+    dernierArret = retour.stop_reason ?? "inconnu";
+
+    const appel = retour.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && b.name === nom);
+    if (appel) {
+      const lu = schema.safeParse(appel.input);
+      if (lu.success) return { resultat: lu.data, usage };
+      const probleme = lu.error.issues[0];
+      messages.push({ role: "assistant", content: retour.content });
+      messages.push({
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: appel.id, is_error: true, content: `Format invalide (${probleme?.path.join(".")} : ${probleme?.message}). Rappelle ${nom} avec un format correct.` }],
+      });
+      continue;
+    }
+    if (retour.stop_reason === "max_tokens") {
+      // Coupé avant la fin : on recommence en réfléchissant moins (la réflexion consomme la place).
+      reglages = { output_config: { effort: "low" } };
+      continue;
+    }
+    if (retour.stop_reason === "pause_turn") {
+      messages.push({ role: "assistant", content: retour.content });
+      continue;
+    }
+    if (retour.stop_reason === "refusal") break;
+    messages.push({ role: "assistant", content: retour.content });
+    messages.push({ role: "user", content: `Tu n'as pas appelé l'outil ${nom}. Appelle-le maintenant avec ton résultat complet.` });
+  }
+  throw new Error(`Claude n'a pas rendu « ${nom} » (dernier arrêt : ${dernierArret})`);
+}
+
 const CONSIGNES = `Tu transcris un CV en texte, pour qu'un assistant puisse ensuite comparer ce parcours aux critères d'offres (bourses, stages, concours...).
 Règles absolues :
 - Recopie fidèlement ce qui est écrit : intitulés, établissements, entreprises, dates, chiffres, outils.

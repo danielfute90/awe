@@ -49,7 +49,7 @@ export function enregistrerSuivi(bot: Bot<AweContext>) {
       })
       .catch(async (err) => {
         log.error({ err, userId }, "Préparation du dossier impossible");
-        await ctx.reply("Je n'ai pas pu préparer le dossier. Réessaie dans un moment.").catch(() => {});
+        await ctx.reply(`Je n'ai pas pu préparer le dossier. Raison : ${err instanceof Error ? err.message : String(err)}`.slice(0, 500)).catch(() => {});
       });
   });
 
@@ -67,7 +67,7 @@ export function enregistrerSuivi(bot: Bot<AweContext>) {
       })
       .catch(async (err) => {
         log.error({ err, userId }, "Préparation de l'entretien impossible");
-        await ctx.reply("Je n'ai pas pu préparer l'entretien. Réessaie dans un moment.").catch(() => {});
+        await ctx.reply(`Je n'ai pas pu préparer l'entretien. Raison : ${err instanceof Error ? err.message : String(err)}`.slice(0, 500)).catch(() => {});
       });
   });
 

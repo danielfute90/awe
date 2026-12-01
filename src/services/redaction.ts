@@ -18,7 +18,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { brouillons, candidatureHistorique, candidatures, db, users } from "../db/index.js";
 import { analyseDe, type Analyse } from "./analyse.js";
-import { appelerClaude } from "./cv.js";
+import { demanderOutil } from "./cv.js";
 import { emettre } from "./events.js";
 import { journaliser } from "./journal.js";
 import { creerPdf } from "./pdf.js";
@@ -103,14 +103,6 @@ ${infos?.trim() || "(aucune)"}
 </informations_donnees_par_l_utilisateur>`;
 }
 
-/** Lit l'appel d'outil attendu dans la réponse de Claude. */
-function lireOutil<T>(retour: Anthropic.Message, nom: string, schema: z.ZodType<T>): T {
-  const appel = retour.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && b.name === nom);
-  const lu = appel && schema.safeParse(appel.input);
-  if (!lu?.success) throw new Error(`réponse illisible (${nom})`);
-  return lu.data;
-}
-
 /** Les contrôles faits par le code : ils ne dépendent pas du modèle, donc ne peuvent pas être oubliés. */
 export function controlesAutomatiques(b: Brouillon, analyse: Analyse | null, dateLimite: string | null, aujourdhui: string): Verification["problemes"] {
   const problemes: Verification["problemes"] = [];
@@ -170,9 +162,10 @@ export async function preparerDossier(userId: number, candidatureId: number, inf
   const offre = `Offre : ${c.titre}${c.organisme ? ` (${c.organisme})` : ""}\nAnalyse de l'offre : ${analyse ? JSON.stringify(analyse) : "(pas encore d'analyse)"}`;
 
   // 1. Rédaction.
-  const redaction = await appelerClaude({
+  const redaction = await demanderOutil(
+    {
     model: config.ANTHROPIC_MODEL,
-    max_tokens: 8000,
+    max_tokens: 16000,
     system: `Tu rédiges les brouillons d'un dossier de candidature pour ${ligne.prenom}, en français (ou en anglais si l'offre est en anglais).
 ${sources(ligne.profil, ligne.cv, infos)}
 
@@ -185,13 +178,17 @@ Règles absolues :
 Termine en appelant rendre_brouillons.`,
     tools: [OUTIL_BROUILLONS],
     messages: [{ role: "user", content: offre }],
-  });
-  const brouillon = lireOutil(redaction, OUTIL_BROUILLONS.name, Brouillon);
+    },
+    OUTIL_BROUILLONS.name,
+    Brouillon,
+  );
+  const brouillon = redaction.resultat;
 
   // 2. Vérification de cohérence (un autre appel, qui relit avec un œil critique).
-  const relecture = await appelerClaude({
+  const relecture = await demanderOutil(
+    {
     model: config.ANTHROPIC_MODEL,
-    max_tokens: 4000,
+    max_tokens: 8000,
     system: `Tu vérifies un dossier de candidature avant envoi. Sois strict.
 ${sources(ligne.profil, ligne.cv, infos)}
 
@@ -200,8 +197,11 @@ ${sources(ligne.profil, ligne.cv, infos)}
 Termine en appelant rendre_verification.`,
     tools: [OUTIL_VERIFICATION],
     messages: [{ role: "user", content: `${offre}\n\nBROUILLONS À VÉRIFIER :\n${JSON.stringify(brouillon)}` }],
-  });
-  const verification = lireOutil(relecture, OUTIL_VERIFICATION.name, Verification);
+    },
+    OUTIL_VERIFICATION.name,
+    Verification,
+  );
+  const verification = relecture.resultat;
   verification.problemes.unshift(...controlesAutomatiques(brouillon, analyse, c.dateLimite, aujourdhui));
 
   // 3. PDF + rangement.
@@ -212,7 +212,6 @@ Termine en appelant rendre_verification.`,
     .values({ candidatureId, ...valeurs })
     .onConflictDoUpdate({ target: brouillons.candidatureId, set: { ...valeurs, createdAt: new Date() } });
   await db.insert(candidatureHistorique).values({ candidatureId, texte: "Brouillons du dossier préparés et vérifiés." });
-  const u = (r: Anthropic.Message) => r.usage.input_tokens + (r.usage.cache_read_input_tokens ?? 0) + (r.usage.cache_creation_input_tokens ?? 0);
   await journaliser({
     userId,
     tacheId: `dossier-${candidatureId}`,
@@ -220,8 +219,8 @@ Termine en appelant rendre_verification.`,
     outil: "rédaction du dossier",
     resultatResume: `${brouillon.reponses.length} réponse(s), ${brouillon.a_completer.length} trou(s), ${verification.affirmations_non_prouvees.length} affirmation(s) non prouvée(s)`,
     dureeMs: Date.now() - debut,
-    tokensIn: u(redaction) + u(relecture),
-    tokensOut: redaction.usage.output_tokens + relecture.usage.output_tokens,
+    tokensIn: redaction.usage.tokensIn + relecture.usage.tokensIn,
+    tokensOut: redaction.usage.tokensOut + relecture.usage.tokensOut,
   });
   emettre(userId, { type: "candidatures" });
   return { brouillon, verification, documentId: pdf.id };

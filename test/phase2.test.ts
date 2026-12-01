@@ -133,9 +133,18 @@ test("les schémas envoyés à Claude respectent le mode strict", () => {
   const schemas = JSON.stringify(outilsPour("admin").map((o) => o.definition));
   // Contraintes non supportées par l'API retirées (zod les vérifie quand même côté serveur)
   assert.doesNotMatch(schemas, /minItems|minimum|maximum|\$schema/);
-  for (const { definition } of outilsPour("admin")) {
-    assert.equal(definition.strict, true);
+  for (const { nom, definition } of outilsPour("admin")) {
+    // Strict pour les outils qui agissent, pas pour ceux qui lisent seulement.
+    assert.equal(definition.strict, !/^(voir|lire|chercher|resumer)_/.test(nom), nom);
     assert.equal(definition.input_schema.additionalProperties, false);
+  }
+});
+
+test("l'API Claude refuse plus de 20 outils stricts par requête : on reste en dessous", () => {
+  // Bug réel du 01/12/2026 : 26 outils stricts → toutes les requêtes refusées (erreur 400).
+  for (const role of ["admin", "membre", "invite"] as const) {
+    const stricts = outilsPour(role).filter((o) => o.definition.strict).length;
+    assert.ok(stricts <= 20, `${role} : ${stricts} outils stricts`);
   }
 });
 

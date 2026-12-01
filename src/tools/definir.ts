@@ -67,6 +67,15 @@ function nettoyerSchema(valeur: unknown): unknown {
   return valeur;
 }
 
+/**
+ * L'API Claude accepte au plus 20 outils en mode « strict » par requête.
+ * On le réserve aux outils qui AGISSENT (créer, envoyer, modifier, préparer) ;
+ * les outils de simple lecture (voir_, lire_, chercher_, resumer_) n'en ont pas besoin :
+ * de toute façon, chaque outil revérifie ses paramètres (zod) avant d'exécuter quoi que ce soit.
+ */
+export const MAX_OUTILS_STRICTS = 20;
+export const estOutilDeLecture = (nom: string) => /^(voir|lire|chercher|resumer)_/.test(nom);
+
 /** Transforme un schéma zod en schéma JSON accepté par l'API Claude en mode strict. */
 export function schemaPourClaude(parametres: z.ZodObject) {
   return nettoyerSchema(z.toJSONSchema(parametres)) as Anthropic.Beta.BetaTool.InputSchema;
@@ -79,7 +88,8 @@ export function definirOutil<P extends z.ZodObject>(def: DefinitionOutil<P>): Ou
       name: def.nom,
       description: def.description,
       input_schema: schemaPourClaude(def.parametres),
-      strict: true, // Claude respecte exactement le schéma
+      // Mode strict (Claude respecte exactement le schéma) pour les outils qui agissent ; voir MAX_OUTILS_STRICTS.
+      strict: !estOutilDeLecture(def.nom),
     },
 
     executer: async (args, ctx) => {

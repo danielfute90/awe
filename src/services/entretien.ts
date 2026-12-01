@@ -21,7 +21,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { candidatureHistorique, candidatures, db, entretiens, users } from "../db/index.js";
 import { analyseDe } from "./analyse.js";
-import { appelerClaude } from "./cv.js";
+import { appelerClaude, demanderOutil } from "./cv.js";
 import { journaliser } from "./journal.js";
 
 export const NOMBRE_QUESTIONS = 6;
@@ -192,7 +192,7 @@ export async function demarrerEntretien(userId: number, candidatureId: number) {
   for (let tour = 0; tour < 3 && !preparation; tour++) {
     const retour = await appelerClaude({
       model: config.ANTHROPIC_MODEL,
-      max_tokens: 4000,
+      max_tokens: 8000,
       system: `Tu prépares la simulation d'un entretien de sélection.
 <cv>
 ${ligne.cv ?? "(CV non fourni)"}
@@ -246,9 +246,10 @@ function presenterEvaluation(ev: Evaluation) {
 async function terminer(e: typeof entretiens.$inferSelect, p: Preparation, echanges: Echange[], cv: string | null) {
   let bilan: Bilan | null = null;
   if (echanges.length > 0) {
-    const retour = await appelerClaude({
+    const retour = await demanderOutil(
+      {
       model: config.ANTHROPIC_MODEL,
-      max_tokens: 3000,
+      max_tokens: 8000,
       system: `Tu fais le bilan honnête d'une simulation d'entretien. Compétences évaluées : ${p.competences_evaluees.join(", ")}.
 <cv>
 ${cv ?? "(CV non fourni)"}
@@ -256,9 +257,12 @@ ${cv ?? "(CV non fourni)"}
 N'invente rien sur le parcours du candidat. Termine en appelant rendre_bilan.`,
       tools: [OUTIL_BILAN],
       messages: [{ role: "user", content: JSON.stringify(echanges.map(({ question, reponse, evaluation }) => ({ question, reponse, note: evaluation.note, faiblesses: evaluation.faiblesses }))) }],
-    });
-    bilan = lireOutil(retour, OUTIL_BILAN.name, Bilan);
-    await journaliser({ userId: e.userId, tacheId: `entretien-${e.candidatureId}`, etape: 0, outil: "bilan d'entretien", resultatResume: `note ${bilan.note_globale}/5`, ...tokens(retour) });
+      },
+      OUTIL_BILAN.name,
+      Bilan,
+    );
+    bilan = retour.resultat;
+    await journaliser({ userId: e.userId, tacheId: `entretien-${e.candidatureId}`, etape: 0, outil: "bilan d'entretien", resultatResume: `note ${bilan.note_globale}/5`, ...retour.usage });
   }
   await db.update(entretiens).set({ statut: "termine", bilan: bilan ? JSON.stringify(bilan) : null, updatedAt: new Date() }).where(eq(entretiens.id, e.id));
   if (!bilan) return "Simulation arrêtée. On recommence quand tu veux.";
@@ -286,9 +290,10 @@ export async function repondreEntretien(e: typeof entretiens.$inferSelect, texte
   const courante = questionCourante(p, echanges);
   if (!courante) return terminer(e, p, echanges, u?.cv ?? null);
 
-  const retour = await appelerClaude({
+  const retour = await demanderOutil(
+    {
     model: config.ANTHROPIC_MODEL,
-    max_tokens: 3000,
+    max_tokens: 8000,
     system: `Tu es un jury d'entretien exigeant mais bienveillant. Compétences évaluées : ${p.competences_evaluees.join(", ")}.
 <cv>
 ${u?.cv ?? "(CV non fourni)"}
@@ -298,13 +303,16 @@ L'exemple de meilleure réponse n'utilise QUE le CV et ce que le candidat a dit 
 Termine en appelant rendre_evaluation.`,
     tools: [OUTIL_EVALUATION],
     messages: [{ role: "user", content: `Question (${courante.type}) : ${courante.question}\n\nRéponse du candidat :\n${texte}` }],
-  });
-  const evaluation = lireOutil(retour, OUTIL_EVALUATION.name, Evaluation);
+    },
+    OUTIL_EVALUATION.name,
+    Evaluation,
+  );
+  const evaluation = retour.resultat;
   // Pas de relance d'une relance : on passe à la question suivante.
   if (courante.relance) evaluation.relance = null;
   echanges.push({ question: courante.question, type: courante.type, reponse: texte, evaluation, relance: courante.relance });
   await db.update(entretiens).set({ echanges: JSON.stringify(echanges), updatedAt: new Date() }).where(eq(entretiens.id, e.id));
-  await journaliser({ userId: e.userId, tacheId: `entretien-${e.candidatureId}`, etape: 0, outil: "évaluation d'une réponse", resultatResume: `note ${evaluation.note}/5`, ...tokens(retour) });
+  await journaliser({ userId: e.userId, tacheId: `entretien-${e.candidatureId}`, etape: 0, outil: "évaluation d'une réponse", resultatResume: `note ${evaluation.note}/5`, ...retour.usage });
 
   const suivante = questionCourante(p, echanges);
   if (!suivante) return `${presenterEvaluation(evaluation)}\n\n${await terminer(e, p, echanges, u?.cv ?? null)}`;

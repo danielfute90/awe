@@ -82,7 +82,9 @@ test("Claude appelle un outil, Awé l'exécute et renvoie le résultat", async (
   // 1re requête : prompt de Awé, outils stricts, et le message de l'utilisateur.
   const [premiere, seconde] = recues;
   assert.match(premiere.system, /Tu es Awé/);
-  assert.ok(premiere.tools.every((t) => t.strict));
+  // Mode strict pour les outils qui agissent, et jamais plus de 20 (limite de l'API).
+  const stricts = premiere.tools.filter((t) => t.strict).length;
+  assert.ok(stricts > 0 && stricts <= 20, `${stricts} outils stricts`);
   // 2e requête : la réponse de Claude puis le résultat de l'outil, lié au bon appel.
   const dernier = seconde.messages.at(-1) as { role: string; content: { type: string; tool_use_id: string; is_error: boolean }[] };
   assert.equal(dernier.role, "user");

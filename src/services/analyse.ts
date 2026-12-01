@@ -153,7 +153,7 @@ export async function analyserCandidature(userId: number, candidatureId: number)
   for (let tour = 0; tour < 4; tour++) {
     const retour = await appelerClaude({
       model: config.ANTHROPIC_MODEL,
-      max_tokens: 8000,
+      max_tokens: 16000,
       system: consignes(ligne.profil, ligne.cv, aujourdhui),
       tools: [{ type: "web_fetch_20250910", name: "web_fetch", max_uses: PAGES_MAX, max_content_tokens: TOKENS_PAR_PAGE }, OUTIL_RENDRE],
       messages,
